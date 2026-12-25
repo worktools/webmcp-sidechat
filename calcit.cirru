@@ -446,9 +446,9 @@
                   let
                       depth $ n-get blk |depth
                       tag $ cond (= depth 1) :h1 (= depth 2) :h2 (= depth 3) :h3 true :h4
-                    create-list-element tag ({}) (render-inlines (l-get blk |children))
+                    render-inlines-in tag ({}) (l-get blk |children)
                 (= t |paragraph)
-                  create-list-element :p ({}) (render-inlines (l-get blk |children))
+                  render-inlines-in :p ({}) (l-get blk |children)
                 (= t |blockquote)
                   blockquote ({}) (render-blocks (l-get blk |children))
                 (= t |list)
@@ -473,12 +473,12 @@
                       thead-el ({})
                         create-list-element :tr ({})
                           -> (l-list-get blk |header) $ map-indexed $ fn (idx cell)
-                            [] idx $ create-list-element :th ({}) (render-inlines cell)
+                            [] idx $ render-inlines-in :th ({}) cell
                       create-list-element :tbody ({})
                         -> (l-rows-get blk |rows) $ map-indexed $ fn (r-idx row)
                           [] r-idx $ create-list-element :tr ({})
                             -> row $ map-indexed $ fn (c-idx cell)
-                              [] c-idx $ create-list-element :td ({}) (render-inlines cell)
+                              [] c-idx $ render-inlines-in :td ({}) cell
                 (= t |code)
                   pre ({})
                     code ({}) (<> (s-get blk |text))
@@ -502,22 +502,23 @@
                 t $ s-get node |type
               cond
                 (= t |text) (<> (s-get node |text))
-                (= t |strong) (create-list-element :strong ({}) (render-inlines (l-get node |children)))
-                (= t |em) (create-list-element :em ({}) (render-inlines (l-get node |children)))
-                (= t |del) (create-list-element :del ({}) (render-inlines (l-get node |children)))
+                (= t |strong) (render-inlines-in :strong ({}) (l-get node |children))
+                (= t |em) (render-inlines-in :em ({}) (l-get node |children))
+                (= t |del) (render-inlines-in :del ({}) (l-get node |children))
                 (= t |codespan) (code ({}) (<> (s-get node |text)))
                 (= t |br) (br-el)
                 (= t |link)
-                  create-list-element :a
+                  render-inlines-in :a
                     {} (:href (s-get node |href)) (:target |_blank) (:rel |noreferrer)
-                    render-inlines (l-get node |children)
+                    l-get node |children
                 true $ span ({})
           :schema $ quote $ Fn JsObject (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
-        'render-inlines $ %{} 'CodeEntry
-          :code $ quote $ defn render-inlines (nodes)
-            -> nodes $ map-indexed $ fn (idx node)
-              [] idx $ render-inline node
-          :schema $ quote $ Fn (List JsObject) (-> (List (List respo.schema/Element))) (:features :js-ffi) (:open :decode)
+        'render-inlines-in $ %{} 'CodeEntry
+          :code $ quote $ defn render-inlines-in (tag props nodes)
+            create-list-element tag props
+              -> nodes $ map-indexed $ fn (idx node)
+                [] idx $ render-inline node
+          :schema $ quote $ Fn Tag Dynamic (List JsObject) (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
         'render-lego-block $ %{} 'CodeEntry
           :code $ quote $ defn render-lego-block (blk)
             let
