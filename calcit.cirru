@@ -132,9 +132,7 @@
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
         'raw-event $ %{} 'CodeEntry
           :code $ quote $ defn raw-event (e)
-            let
-                f $ js-cast asObj $ Fn JsValue (-> JsObject)
-              f (calcit.js/to-js-data (respo.core/&event-field e :event))
+            assert-type (respo.core/&event-field e :event) JsObject
           :schema $ quote $ Fn Dynamic (-> JsObject) (:features :js-ffi) (:open :decode)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
@@ -1215,6 +1213,7 @@
         'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             .!subscribe controller $ fn (snap)
+              fn-type $ Fn JsObject (-> Unit) (:features :io :state)
               reset! *snapshot snap
               render-app!
             , &unit
