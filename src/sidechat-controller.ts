@@ -1189,6 +1189,14 @@ class SidechatController {
     return blocks;
   }
 
+  isSameTarget = (ev: any): boolean => {
+    return Boolean(ev && ev.target === ev.currentTarget);
+  };
+
+  preventDef = (ev: any): void => {
+    ev?.preventDefault?.();
+  };
+
   snapshot(): AppSnapshot {
     const connected = Boolean(this.page.api);
     const statusText = connected

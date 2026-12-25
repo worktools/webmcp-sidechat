@@ -108,10 +108,13 @@
           :schema $ quote $ Fn JsObject String (-> JsObject) (:features :js-ffi)
         'prevent-def! $ %{} 'CodeEntry
           :code $ quote $ defn prevent-def! (ev)
-            let
-                f $ js-cast preventDef $ Fn JsObject (-> Unit)
-              f ev
-          :schema $ quote $ Fn JsObject (-> Unit) (:features :js-ffi)
+            .!preventDef controller ev
+            , &unit
+          :schema $ quote $ Fn respo.schema/StateValue (-> Unit) (:features :js-ffi)
+        'raw-event $ %{} 'CodeEntry
+          :code $ quote $ defn raw-event (e)
+            respo.core/&event-field e :event
+          :schema $ quote $ Fn Dynamic (-> respo.schema/StateValue) (:open :decode)
         's-get $ %{} 'CodeEntry
           :code $ quote $ defn s-get (obj k)
             let
@@ -130,19 +133,13 @@
                 f $ js-cast strTrim $ Fn String (-> String)
               f s
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
-        'raw-event $ %{} 'CodeEntry
-          :code $ quote $ defn raw-event (e)
-            assert-type (respo.core/&event-field e :event) JsObject
-          :schema $ quote $ Fn Dynamic (-> JsObject) (:features :js-ffi) (:open :decode)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
-            let
-                f $ js-cast isSameTarget $ Fn JsObject (-> Bool)
-              f ev
-          :schema $ quote $ Fn JsObject (-> Bool) (:features :js-ffi)
+            = true (.!isSameTarget controller ev)
+          :schema $ quote $ Fn respo.schema/StateValue (-> Bool) (:features :js-ffi)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.data $ :require
-          |../src/sidechat-controller.ts :refer $ getStr getNum getBool hasVal getObj getList listLen getAt getStrAt asObj strTrim strSlice numFixed numRound clampPct isSameTarget preventDef
+          |../src/sidechat-controller.ts :refer $ controller getStr getNum getBool hasVal getObj getList listLen getAt getStrAt strTrim strSlice numFixed numRound clampPct
     'app.dom $ %{} 'FileEntry
       :defs $ {}
         'article-el $ %{} 'CodeEntry
