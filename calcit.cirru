@@ -132,8 +132,10 @@
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
         'raw-event $ %{} 'CodeEntry
           :code $ quote $ defn raw-event (e)
-            js-cast (respo.core/&event-field e :event) JsObject
-          :schema $ quote $ Fn Dynamic (-> JsObject) (:features :js-ffi) (:open :decode)
+            let
+                f $ js-cast asObj $ Fn Any (-> JsObject)
+              f (respo.core/&event-field e :event)
+          :schema $ quote $ Fn Any (-> JsObject) (:features :js-ffi) (:open :decode)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
             let
@@ -142,7 +144,7 @@
           :schema $ quote $ Fn JsObject (-> Bool) (:features :js-ffi)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.data $ :require
-          |../src/sidechat-controller.ts :refer $ getStr getNum getBool hasVal getObj getList listLen getAt getStrAt strTrim strSlice numFixed numRound clampPct isSameTarget preventDef
+          |../src/sidechat-controller.ts :refer $ getStr getNum getBool hasVal getObj getList listLen getAt getStrAt asObj strTrim strSlice numFixed numRound clampPct isSameTarget preventDef
     'app.dom $ %{} 'FileEntry
       :defs $ {}
         'article-el $ %{} 'CodeEntry
@@ -322,11 +324,11 @@
                   , None
           :schema $ quote $ Fn String String String (-> respo.schema/Element)
         'comp-card $ %{} 'CodeEntry
-          :code $ quote $ defmacro comp-card (pad-14? & children)
-            quasiquote $ respo.core/create-element :div
-              {} $ :class-name (if ~pad-14? "|ui-card pad-14" |ui-card)
-              ~@children
-          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
+          :code $ quote $ defn comp-card (pad-14? child)
+            div
+              {} $ :class-name (if pad-14? "|ui-card pad-14" |ui-card)
+              , child
+          :schema $ quote $ Fn Bool respo.schema/Element (-> respo.schema/Element)
         'comp-descriptions $ %{} 'CodeEntry
           :code $ quote $ defn comp-descriptions (title items)
             div ({} (:class-name |ui-descriptions))
@@ -610,7 +612,7 @@
                 page-error $ s-get snap |pageError
                 disabled? $ or (b-get snap |busy) (b-get snap |manual)
               main-el ({} (:class-name |debug))
-                comp-card true
+                comp-card true $ div ({})
                   div ({} (:class-name |row))
                     b-el ({}) (<> |页面工具)
                     button

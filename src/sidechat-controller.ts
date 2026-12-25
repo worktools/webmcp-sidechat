@@ -1420,3 +1420,7 @@ export function getStrAt(arr: any, idx: number): string {
   return v === undefined || v === null ? "" : String(v);
 }
 
+export function asObj(v: any): any {
+  return v;
+}
+
