@@ -1,0 +1,16 @@
+
+.compact-inc.cirru
+.calcit-error.cirru
+.calcit/
+
+js-out/
+node_modules
+.pnp.*
+.yarn/*.gz
+
+example/
+
+.DS_Store
+dist
+.pnp.cjs
+.pnp.loader.mjs
