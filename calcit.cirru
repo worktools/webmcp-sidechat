@@ -133,9 +133,9 @@
         'raw-event $ %{} 'CodeEntry
           :code $ quote $ defn raw-event (e)
             let
-                f $ js-cast asObj $ Fn Any (-> JsObject)
+                f $ js-cast asObj $ Fn JsValue (-> JsObject)
               f (respo.core/&event-field e :event)
-          :schema $ quote $ Fn Any (-> JsObject) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn Dynamic (-> JsObject) (:features :js-ffi) (:open :decode)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
             let
@@ -447,7 +447,9 @@
                 (= t |heading)
                   let
                       depth $ n-get blk |depth
-                      tag $ cond (= depth 1) :h1 (= depth 2) :h2 (= depth 3) :h3 true :h4
+                      tag $ if (= depth 1) :h1
+                        if (= depth 2) :h2
+                          if (= depth 3) :h3 :h4
                     render-inlines-in tag ({}) (l-get blk |children)
                 (= t |paragraph)
                   render-inlines-in :p ({}) (l-get blk |children)
