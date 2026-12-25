@@ -17,111 +17,192 @@
           :schema $ quote StructDef
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.types
+    'app.data $ %{} 'FileEntry
+      :defs $ {}
+        'b-get $ %{} 'CodeEntry
+          :code $ quote $ defn b-get (obj k)
+            let
+                f $ js-cast getBool $ Fn JsObject String (-> Bool)
+              f obj k
+          :schema $ quote $ Fn JsObject String (-> Bool) (:features :js-ffi)
+        'clamp-pct $ %{} 'CodeEntry
+          :code $ quote $ defn clamp-pct (n)
+            let
+                f $ js-cast clampPct $ Fn Number (-> Number)
+              f n
+          :schema $ quote $ Fn Number (-> Number) (:features :js-ffi)
+        'has-val? $ %{} 'CodeEntry
+          :code $ quote $ defn has-val? (obj k)
+            let
+                f $ js-cast hasVal $ Fn JsObject String (-> Bool)
+              f obj k
+          :schema $ quote $ Fn JsObject String (-> Bool) (:features :js-ffi)
+        'l-get $ %{} 'CodeEntry
+          :code $ quote $ defn l-get (obj k)
+            let
+                f $ js-cast getList $ Fn JsObject String (-> JsObject)
+              decode-map-as (to-calcit-data (f obj k)) (List JsObject)
+          :schema $ quote $ Fn JsObject String (-> (List JsObject)) (:features :js-ffi) (:open :decode)
+        'l-str-get $ %{} 'CodeEntry
+          :code $ quote $ defn l-str-get (obj k)
+            let
+                f $ js-cast getList $ Fn JsObject String (-> JsObject)
+              decode-map-as (to-calcit-data (f obj k)) (List String)
+          :schema $ quote $ Fn JsObject String (-> (List String)) (:features :js-ffi) (:open :decode)
+        'l-list-get $ %{} 'CodeEntry
+          :code $ quote $ defn l-list-get (obj k)
+            let
+                f $ js-cast getList $ Fn JsObject String (-> JsObject)
+              decode-map-as (to-calcit-data (f obj k)) (List (List JsObject))
+          :schema $ quote $ Fn JsObject String (-> (List (List JsObject))) (:features :js-ffi) (:open :decode)
+        'l-rows-get $ %{} 'CodeEntry
+          :code $ quote $ defn l-rows-get (obj k)
+            let
+                f $ js-cast getList $ Fn JsObject String (-> JsObject)
+              decode-map-as (to-calcit-data (f obj k)) (List (List (List JsObject)))
+          :schema $ quote $ Fn JsObject String (-> (List (List (List JsObject)))) (:features :js-ffi) (:open :decode)
+        'n-fixed $ %{} 'CodeEntry
+          :code $ quote $ defn n-fixed (n d)
+            let
+                f $ js-cast numFixed $ Fn Number Number (-> String)
+              f n d
+          :schema $ quote $ Fn Number Number (-> String) (:features :js-ffi)
+        'n-get $ %{} 'CodeEntry
+          :code $ quote $ defn n-get (obj k)
+            let
+                f $ js-cast getNum $ Fn JsObject String (-> Number)
+              f obj k
+          :schema $ quote $ Fn JsObject String (-> Number) (:features :js-ffi)
+        'n-round $ %{} 'CodeEntry
+          :code $ quote $ defn n-round (n)
+            let
+                f $ js-cast numRound $ Fn Number (-> Number)
+              f n
+          :schema $ quote $ Fn Number (-> Number) (:features :js-ffi)
+        'o-get $ %{} 'CodeEntry
+          :code $ quote $ defn o-get (obj k)
+            let
+                f $ js-cast getObj $ Fn JsObject String (-> JsObject)
+              f obj k
+          :schema $ quote $ Fn JsObject String (-> JsObject) (:features :js-ffi)
+        'prevent-def! $ %{} 'CodeEntry
+          :code $ quote $ defn prevent-def! (ev)
+            let
+                f $ js-cast preventDef $ Fn JsObject (-> Unit)
+              f ev
+          :schema $ quote $ Fn JsObject (-> Unit) (:features :js-ffi)
+        's-get $ %{} 'CodeEntry
+          :code $ quote $ defn s-get (obj k)
+            let
+                f $ js-cast getStr $ Fn JsObject String (-> String)
+              f obj k
+          :schema $ quote $ Fn JsObject String (-> String) (:features :js-ffi)
+        's-slice $ %{} 'CodeEntry
+          :code $ quote $ defn s-slice (s a b)
+            let
+                f $ js-cast strSlice $ Fn String Number Number (-> String)
+              f s a b
+          :schema $ quote $ Fn String Number Number (-> String) (:features :js-ffi)
+        's-trim $ %{} 'CodeEntry
+          :code $ quote $ defn s-trim (s)
+            let
+                f $ js-cast strTrim $ Fn String (-> String)
+              f s
+          :schema $ quote $ Fn String (-> String) (:features :js-ffi)
+        'same-target? $ %{} 'CodeEntry
+          :code $ quote $ defn same-target? (ev)
+            let
+                f $ js-cast isSameTarget $ Fn JsObject (-> Bool)
+              f ev
+          :schema $ quote $ Fn JsObject (-> Bool) (:features :js-ffi)
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.data $ :require
+          |../src/sidechat-controller.ts :refer $ getStr getNum getBool hasVal getObj getList strTrim strSlice numFixed numRound clampPct isSameTarget preventDef
     'app.dom $ %{} 'FileEntry
       :defs $ {}
         'article-el $ %{} 'CodeEntry
-          :code $ quote $ defn article-el (props & children)
-            create-element-list :article props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro article-el (props & children)
+            quasiquote $ respo.core/create-element :article ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'b-el $ %{} 'CodeEntry
-          :code $ quote $ defn b-el (props & children)
-            create-element-list :b props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro b-el (props & children)
+            quasiquote $ respo.core/create-element :b ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'br-el $ %{} 'CodeEntry
           :code $ quote $ defn br-el ()
             create-element :br ({})
           :schema $ quote $ Fn (-> respo.schema/Element)
-        'del-el $ %{} 'CodeEntry
-          :code $ quote $ defn del-el (props & children)
-            create-element-list :del props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
         'details-el $ %{} 'CodeEntry
-          :code $ quote $ defn details-el (props & children)
-            create-element-list :details props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro details-el (props & children)
+            quasiquote $ respo.core/create-element :details ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'em-el $ %{} 'CodeEntry
-          :code $ quote $ defn em-el (props & children)
-            create-element-list :em props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro em-el (props & children)
+            quasiquote $ respo.core/create-element :em ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'footer-el $ %{} 'CodeEntry
-          :code $ quote $ defn footer-el (props & children)
-            create-element-list :footer props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro footer-el (props & children)
+            quasiquote $ respo.core/create-element :footer ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'form-el $ %{} 'CodeEntry
-          :code $ quote $ defn form-el (props & children)
-            create-element-list :form props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro form-el (props & children)
+            quasiquote $ respo.core/create-element :form ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'header-el $ %{} 'CodeEntry
-          :code $ quote $ defn header-el (props & children)
-            create-element-list :header props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro header-el (props & children)
+            quasiquote $ respo.core/create-element :header ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'i-el $ %{} 'CodeEntry
-          :code $ quote $ defn i-el (props & children)
-            create-element-list :i props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro i-el (props & children)
+            quasiquote $ respo.core/create-element :i ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'label-el $ %{} 'CodeEntry
-          :code $ quote $ defn label-el (props & children)
-            create-element-list :label props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro label-el (props & children)
+            quasiquote $ respo.core/create-element :label ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'main-el $ %{} 'CodeEntry
-          :code $ quote $ defn main-el (props & children)
-            create-element-list :main props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro main-el (props & children)
+            quasiquote $ respo.core/create-element :main ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'nav-el $ %{} 'CodeEntry
-          :code $ quote $ defn nav-el (props & children)
-            create-element-list :nav props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro nav-el (props & children)
+            quasiquote $ respo.core/create-element :nav ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'section-el $ %{} 'CodeEntry
-          :code $ quote $ defn section-el (props & children)
-            create-element-list :section props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro section-el (props & children)
+            quasiquote $ respo.core/create-element :section ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'small-el $ %{} 'CodeEntry
-          :code $ quote $ defn small-el (props & children)
-            create-element-list :small props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro small-el (props & children)
+            quasiquote $ respo.core/create-element :small ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'summary-el $ %{} 'CodeEntry
-          :code $ quote $ defn summary-el (props & children)
-            create-element-list :summary props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro summary-el (props & children)
+            quasiquote $ respo.core/create-element :summary ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'table-el $ %{} 'CodeEntry
-          :code $ quote $ defn table-el (props & children)
-            create-element-list :table props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
-        'tbody-el $ %{} 'CodeEntry
-          :code $ quote $ defn tbody-el (props & children)
-            create-element-list :tbody props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
-        'td-el $ %{} 'CodeEntry
-          :code $ quote $ defn td-el (props & children)
-            create-element-list :td props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
-        'th-el $ %{} 'CodeEntry
-          :code $ quote $ defn th-el (props & children)
-            create-element-list :th props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro table-el (props & children)
+            quasiquote $ respo.core/create-element :table ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'thead-el $ %{} 'CodeEntry
-          :code $ quote $ defn thead-el (props & children)
-            create-element-list :thead props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
-        'tr-el $ %{} 'CodeEntry
-          :code $ quote $ defn tr-el (props & children)
-            create-element-list :tr props children
-          :schema $ quote $ Fn Dynamic (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro thead-el (props & children)
+            quasiquote $ respo.core/create-element :thead ~props ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.dom $ :require
-          respo.core :refer $ create-element create-element-list
+          respo.core :refer $ create-element
     'app.comp.icons $ %{} 'FileEntry
       :defs $ {}
         'icon-svg $ %{} 'CodeEntry
-          :code $ quote $ defn icon-svg (body & opts)
+          :code $ quote $ defn icon-svg (body extra-cls)
             let
-                cls $ if (empty? opts) |icon-wrap (str "|icon-wrap " (first opts))
+                cls $ if (= extra-cls |) |icon-wrap (str "|icon-wrap " extra-cls)
               span $ {} (:class-name cls)
                 :innerHTML $ str "|<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\">" body "|</svg>"
-          :schema $ quote $ Fn String (& String) (-> respo.schema/Element)
+          :schema $ quote $ Fn String String (-> respo.schema/Element)
         'icon-arrow-up $ %{} 'CodeEntry
           :code $ quote $ defn icon-arrow-up ()
-            icon-svg "|<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>"
+            icon-svg "|<path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-arrow-up-right $ %{} 'CodeEntry
           :code $ quote $ defn icon-arrow-up-right ()
@@ -129,77 +210,75 @@
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-audio-lines $ %{} 'CodeEntry
           :code $ quote $ defn icon-audio-lines ()
-            icon-svg "|<path d=\"M2 10v3\"/><path d=\"M6 6v11\"/><path d=\"M10 3v18\"/><path d=\"M14 8v7\"/><path d=\"M18 5v13\"/><path d=\"M22 10v3\"/>"
+            icon-svg "|<path d=\"M2 10v3\"/><path d=\"M6 6v11\"/><path d=\"M10 3v18\"/><path d=\"M14 8v7\"/><path d=\"M18 5v13\"/><path d=\"M22 10v3\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-blocks $ %{} 'CodeEntry
           :code $ quote $ defn icon-blocks ()
-            icon-svg "|<rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><path d=\"M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3\"/>"
+            icon-svg "|<rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\"/><path d=\"M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-check $ %{} 'CodeEntry
           :code $ quote $ defn icon-check ()
-            icon-svg "|<path d=\"M20 6 9 17l-5-5\"/>"
+            icon-svg "|<path d=\"M20 6 9 17l-5-5\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-chevron-down $ %{} 'CodeEntry
-          :code $ quote $ defn icon-chevron-down (& opts)
-            if (empty? opts)
-              icon-svg "|<path d=\"m6 9 6 6 6-6\"/>"
-              icon-svg "|<path d=\"m6 9 6 6 6-6\"/>" (first opts)
-          :schema $ quote $ Fn (& String) (-> respo.schema/Element)
+          :code $ quote $ defn icon-chevron-down (extra-cls)
+            icon-svg "|<path d=\"m6 9 6 6 6-6\"/>" extra-cls
+          :schema $ quote $ Fn String (-> respo.schema/Element)
         'icon-database $ %{} 'CodeEntry
           :code $ quote $ defn icon-database ()
-            icon-svg "|<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>"
+            icon-svg "|<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-globe $ %{} 'CodeEntry
           :code $ quote $ defn icon-globe ()
-            icon-svg "|<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>"
+            icon-svg "|<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-history $ %{} 'CodeEntry
           :code $ quote $ defn icon-history ()
-            icon-svg "|<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>"
+            icon-svg "|<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-key-round $ %{} 'CodeEntry
           :code $ quote $ defn icon-key-round ()
-            icon-svg "|<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>"
+            icon-svg "|<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\"/><circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-messages $ %{} 'CodeEntry
           :code $ quote $ defn icon-messages ()
-            icon-svg "|<path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1\"/>"
+            icon-svg "|<path d=\"M14 9a2 2 0 0 1-2 2H6l-4 4V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z\"/><path d=\"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-pencil $ %{} 'CodeEntry
           :code $ quote $ defn icon-pencil ()
-            icon-svg "|<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>"
+            icon-svg "|<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-play $ %{} 'CodeEntry
           :code $ quote $ defn icon-play ()
-            icon-svg "|<polygon points=\"6 3 20 12 6 21 6 3\"/>"
+            icon-svg "|<polygon points=\"6 3 20 12 6 21 6 3\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-plug-zap $ %{} 'CodeEntry
           :code $ quote $ defn icon-plug-zap ()
-            icon-svg "|<path d=\"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z\"/><path d=\"m2 22 3-3\"/><path d=\"M7.5 13.5 10 11\"/><path d=\"M10.5 16.5 13 14\"/><path d=\"m18 3-4 4h6l-4 4\"/>"
+            icon-svg "|<path d=\"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z\"/><path d=\"m2 22 3-3\"/><path d=\"M7.5 13.5 10 11\"/><path d=\"M10.5 16.5 13 14\"/><path d=\"m18 3-4 4h6l-4 4\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-plus $ %{} 'CodeEntry
           :code $ quote $ defn icon-plus ()
-            icon-svg "|<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>"
+            icon-svg "|<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-refresh $ %{} 'CodeEntry
           :code $ quote $ defn icon-refresh ()
-            icon-svg "|<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>"
+            icon-svg "|<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-settings $ %{} 'CodeEntry
           :code $ quote $ defn icon-settings ()
-            icon-svg "|<path d=\"M20 7h-9\"/><path d=\"M14 17H5\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>"
+            icon-svg "|<path d=\"M20 7h-9\"/><path d=\"M14 17H5\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-square $ %{} 'CodeEntry
           :code $ quote $ defn icon-square ()
-            icon-svg "|<rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\"/>"
+            icon-svg "|<rect width=\"16\" height=\"16\" x=\"4\" y=\"4\" rx=\"2\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-trash $ %{} 'CodeEntry
           :code $ quote $ defn icon-trash ()
-            icon-svg "|<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/>"
+            icon-svg "|<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
         'icon-x $ %{} 'CodeEntry
           :code $ quote $ defn icon-x ()
-            icon-svg "|<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"
+            icon-svg "|<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>" |
           :schema $ quote $ Fn (-> respo.schema/Element)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.icons $ :require
@@ -209,103 +288,122 @@
         'comp-alert $ %{} 'CodeEntry
           :code $ quote $ defn comp-alert (kind title description)
             let
-                cls $ str "|ui-alert " (or kind |info)
+                k $ if (= kind |) |info kind
+                cls $ str "|ui-alert " k
               div ({} (:class-name cls))
                 div ({} (:class-name |ui-alert-title)) (<> title)
-                when (and (some? description) (not= description |))
-                  div ({} (:class-name |ui-alert-desc)) (<> description)
-          :schema $ quote $ Fn Dynamic String Dynamic (-> respo.schema/Element) (:open :decode)
+                if (not= description |)
+                  Some $ div ({} (:class-name |ui-alert-desc)) (<> description)
+                  , None
+          :schema $ quote $ Fn String String String (-> respo.schema/Element)
         'comp-card $ %{} 'CodeEntry
-          :code $ quote $ defn comp-card (pad-14? & children)
-            create-element-list :div
-              {} $ :class-name (if pad-14? "|ui-card pad-14" |ui-card)
-              , children
-          :schema $ quote $ Fn Bool (& Dynamic) (-> respo.schema/Element) (:open :decode)
+          :code $ quote $ defmacro comp-card (pad-14? & children)
+            quasiquote $ respo.core/create-element :div
+              {} $ :class-name (if ~pad-14? "|ui-card pad-14" |ui-card)
+              ~@children
+          :schema $ quote $ Macro Syntax (& Syntax) (-> (Expr respo.schema/Element))
         'comp-descriptions $ %{} 'CodeEntry
           :code $ quote $ defn comp-descriptions (title items)
             div ({} (:class-name |ui-descriptions))
-              when (and (some? title) (not= title |))
-                div ({} (:class-name |ui-descriptions-title)) (<> title)
+              if (not= title |)
+                Some $ div ({} (:class-name |ui-descriptions-title)) (<> title)
+                , None
               create-list-element :div ({} (:class-name |ui-descriptions-list))
                 -> items $ map-indexed $ fn (idx item)
                   [] idx $ div ({} (:class-name |ui-descriptions-row))
-                    span ({} (:class-name |ui-descriptions-label)) (<> (str (get item |label)))
-                    span ({} (:class-name |ui-descriptions-value)) (<> (str (get item |value)))
-          :schema $ quote $ Fn Dynamic Dynamic (-> respo.schema/Element) (:open :decode)
+                    span ({} (:class-name |ui-descriptions-label)) (<> (s-get item |label))
+                    span ({} (:class-name |ui-descriptions-value)) (<> (s-get item |value))
+          :schema $ quote $ Fn String (List JsObject) (-> respo.schema/Element) (:features :js-ffi)
         'comp-metric-grid $ %{} 'CodeEntry
           :code $ quote $ defn comp-metric-grid (items)
             div ({} (:class-name |legoMetricGrid))
               create-list-element :div ({} (:class-name |ui-metric-grid))
                 -> items $ map-indexed $ fn (idx item)
                   let
-                      desc $ get item |description
+                      desc $ s-get item |description
                     [] idx $ div ({} (:class-name |ui-metric-item))
-                      span ({} (:class-name |ui-metric-label)) (<> (str (get item |label)))
-                      span ({} (:class-name |ui-metric-value)) (<> (str (get item |value)))
-                      when (and (some? desc) (not= desc |))
-                        span ({} (:class-name |ui-metric-desc)) (<> (str desc))
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Element) (:open :decode)
+                      span ({} (:class-name |ui-metric-label)) (<> (s-get item |label))
+                      span ({} (:class-name |ui-metric-value)) (<> (s-get item |value))
+                      if (not= desc |)
+                        Some $ span ({} (:class-name |ui-metric-desc)) (<> desc)
+                        , None
+          :schema $ quote $ Fn (List JsObject) (-> respo.schema/Element) (:features :js-ffi)
+        'comp-metric-pair $ %{} 'CodeEntry
+          :code $ quote $ defn comp-metric-pair (l1 v1 l2 v2)
+            div ({} (:class-name |legoMetricGrid))
+              div ({} (:class-name |ui-metric-grid))
+                div ({} (:class-name |ui-metric-item))
+                  span ({} (:class-name |ui-metric-label)) (<> l1)
+                  span ({} (:class-name |ui-metric-value)) (<> v1)
+                div ({} (:class-name |ui-metric-item))
+                  span ({} (:class-name |ui-metric-label)) (<> l2)
+                  span ({} (:class-name |ui-metric-value)) (<> v2)
+          :schema $ quote $ Fn String String String String (-> respo.schema/Element)
         'comp-progress $ %{} 'CodeEntry
           :code $ quote $ defn comp-progress (percent show-text? thin?)
             let
-                clamped $ max 0 (min 100 (or percent 0))
+                clamped $ clamp-pct percent
                 cls $ if thin? "|ui-progress thin" |ui-progress
               div ({} (:class-name cls))
                 div ({} (:class-name |ui-progress-track))
                   div $ {} (:class-name |ui-progress-bar)
                     :style $ {} (:width (str clamped |%))
-                when show-text?
-                  span ({} (:class-name |ui-progress-text)) (<> (str clamped |%))
-          :schema $ quote $ Fn Number Bool Bool (-> respo.schema/Element)
+                if show-text?
+                  Some $ span ({} (:class-name |ui-progress-text)) (<> (str clamped |%))
+                  , None
+          :schema $ quote $ Fn Number Bool Bool (-> respo.schema/Element) (:features :js-ffi)
         'comp-statistic $ %{} 'CodeEntry
-          :code $ quote $ defn comp-statistic (title value suffix percent)
+          :code $ quote $ defn comp-statistic (title value suffix has-pct? percent)
             div ({} (:class-name |ui-statistic))
-              div ({} (:class-name |ui-statistic-title)) (<> (str title))
+              div ({} (:class-name |ui-statistic-title)) (<> title)
               div ({} (:class-name |ui-statistic-value))
-                span ({}) (<> (str value))
-                when (and (some? suffix) (not= suffix |))
-                  span ({} (:class-name |ui-statistic-suffix)) (<> (str suffix))
-              when (some? percent)
-                comp-progress percent true false
-          :schema $ quote $ Fn Dynamic Dynamic Dynamic Dynamic (-> respo.schema/Element) (:open :decode)
+                span ({}) (<> value)
+                if (not= suffix |)
+                  Some $ span ({} (:class-name |ui-statistic-suffix)) (<> suffix)
+                  , None
+              if has-pct?
+                Some $ comp-progress percent true false
+                , None
+          :schema $ quote $ Fn String String String Bool Number (-> respo.schema/Element) (:features :js-ffi)
         'comp-steps $ %{} 'CodeEntry
           :code $ quote $ defn comp-steps (current items)
-            let
-                cur $ or current 0
-              create-list-element :div ({} (:class-name |ui-steps))
-                -> items $ map-indexed $ fn (idx item)
-                  let
-                      cls $ cond
-                        (< idx cur) "|ui-step done"
-                        (= idx cur) "|ui-step current"
-                        true |ui-step
-                      desc $ get item |description
-                    [] idx $ div ({} (:class-name cls))
-                      span ({} (:class-name |ui-step-dot)) (<> (str (+ idx 1)))
-                      div ({} (:class-name |ui-step-body))
-                        div ({} (:class-name |ui-step-title)) (<> (str (get item |title)))
-                        when (and (some? desc) (not= desc |))
-                          div ({} (:class-name |ui-step-desc)) (<> (str desc))
-          :schema $ quote $ Fn Dynamic Dynamic (-> respo.schema/Element) (:open :decode)
+            create-list-element :div ({} (:class-name |ui-steps))
+              -> items $ map-indexed $ fn (idx item)
+                let
+                    cls $ cond
+                      (< idx current) "|ui-step done"
+                      (= idx current) "|ui-step current"
+                      true |ui-step
+                    desc $ s-get item |description
+                  [] idx $ div ({} (:class-name cls))
+                    span ({} (:class-name |ui-step-dot)) (<> (str (+ idx 1)))
+                    div ({} (:class-name |ui-step-body))
+                      div ({} (:class-name |ui-step-title)) (<> (s-get item |title))
+                      if (not= desc |)
+                        Some $ div ({} (:class-name |ui-step-desc)) (<> desc)
+                        , None
+          :schema $ quote $ Fn Number (List JsObject) (-> respo.schema/Element) (:features :js-ffi)
         'comp-tag $ %{} 'CodeEntry
           :code $ quote $ defn comp-tag (label success? status-dot?)
             let
                 cls $ if success? "|ui-tag success" |ui-tag
               span ({} (:class-name cls))
-                when status-dot?
-                  span $ {} (:class-name |ui-tag-dot)
+                if status-dot?
+                  Some $ span $ {} (:class-name |ui-tag-dot)
+                  , None
                 <> label
           :schema $ quote $ Fn String Bool Bool (-> respo.schema/Element)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.ui $ :require
-          respo.core :refer $ div span <> create-element-list create-list-element
+          respo.core :refer $ div span <> create-element create-list-element
+          app.data :refer $ s-get clamp-pct
     'app.comp.answer $ %{} 'FileEntry
       :defs $ {}
         'comp-answer $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-answer (blocks)
             div ({} (:class-name |markdown))
               render-blocks blocks
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:open :decode)
+          :schema $ quote $ Fn (List JsObject) (-> respo.schema/Component) (:features :js-ffi) (:open :decode)
         'comp-lego-card $ %{} 'CodeEntry
           :code $ quote $ defn comp-lego-card (blocks)
             div ({} (:class-name |metric))
@@ -313,173 +411,178 @@
                 create-list-element :div ({} (:class-name |legoStack))
                   -> blocks $ map-indexed $ fn (idx blk)
                     [] idx $ render-lego-block blk
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Element) (:open :decode)
+          :schema $ quote $ Fn (List JsObject) (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
         'render-block $ %{} 'CodeEntry
           :code $ quote $ defn render-block (blk)
             let
-                t $ get blk |type
+                t $ s-get blk |type
               cond
                 (= t |heading)
                   let
-                      depth $ get blk |depth
+                      depth $ n-get blk |depth
                       tag $ cond (= depth 1) :h1 (= depth 2) :h2 (= depth 3) :h3 true :h4
-                    create-list-element tag ({}) (render-inlines (get blk |children))
+                    create-list-element tag ({}) (render-inlines (l-get blk |children))
                 (= t |paragraph)
-                  create-list-element :p ({}) (render-inlines (get blk |children))
+                  create-list-element :p ({}) (render-inlines (l-get blk |children))
                 (= t |blockquote)
-                  blockquote ({}) (render-blocks (get blk |children))
+                  blockquote ({}) (render-blocks (l-get blk |children))
                 (= t |list)
                   let
-                      ordered? $ get blk |ordered
-                      task-list? $ get blk |taskList
+                      ordered? $ b-get blk |ordered
+                      task-list? $ b-get blk |taskList
                       tag $ if ordered? :ol :ul
                       props $ if task-list? ({} (:class-name |contains-task-list)) ({})
                     create-list-element tag props
-                      -> (get blk |items) $ map-indexed $ fn (idx item)
+                      -> (l-get blk |items) $ map-indexed $ fn (idx item)
                         let
-                            checked $ get item |checked
+                            has-chk? $ has-val? item |checked
+                            checked? $ b-get item |checked
                           [] idx $ li ({})
-                            when (some? checked)
-                              input $ {} (:type |checkbox) (:checked checked) (:disabled true)
-                            render-blocks (get item |children)
+                            if has-chk?
+                              Some $ input $ {} (:type |checkbox) (:checked checked?) (:disabled true)
+                              , None
+                            render-blocks (l-get item |children)
                 (= t |table)
                   div ({} (:class-name |tableScroll) (:tab-index 0))
                     table-el ({})
                       thead-el ({})
                         create-list-element :tr ({})
-                          -> (get blk |header) $ map-indexed $ fn (idx cell)
+                          -> (l-list-get blk |header) $ map-indexed $ fn (idx cell)
                             [] idx $ create-list-element :th ({}) (render-inlines cell)
                       create-list-element :tbody ({})
-                        -> (get blk |rows) $ map-indexed $ fn (r-idx row)
+                        -> (l-rows-get blk |rows) $ map-indexed $ fn (r-idx row)
                           [] r-idx $ create-list-element :tr ({})
                             -> row $ map-indexed $ fn (c-idx cell)
                               [] c-idx $ create-list-element :td ({}) (render-inlines cell)
                 (= t |code)
                   pre ({})
-                    code ({}) (<> (str (get blk |text)))
+                    code ({}) (<> (s-get blk |text))
                 (= t |lego)
-                  comp-lego-card (get blk |blocks)
+                  comp-lego-card (l-get blk |blocks)
                 (= t |lego-loading)
                   small-el ({}) (<> |正在生成卡片…)
                 (= t |hr)
                   hr ({})
                 true $ div ({})
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Element) (:open :decode)
+          :schema $ quote $ Fn JsObject (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
         'render-blocks $ %{} 'CodeEntry
           :code $ quote $ defn render-blocks (blocks)
             create-list-element :div ({})
-              -> (or blocks ([])) $ map-indexed $ fn (idx blk)
+              -> blocks $ map-indexed $ fn (idx blk)
                 [] idx $ render-block blk
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Element) (:open :decode)
+          :schema $ quote $ Fn (List JsObject) (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
         'render-inline $ %{} 'CodeEntry
           :code $ quote $ defn render-inline (node)
             let
-                t $ get node |type
+                t $ s-get node |type
               cond
-                (= t |text) (<> (str (get node |text)))
-                (= t |strong) (create-list-element :strong ({}) (render-inlines (get node |children)))
-                (= t |em) (create-list-element :em ({}) (render-inlines (get node |children)))
-                (= t |del) (create-list-element :del ({}) (render-inlines (get node |children)))
-                (= t |codespan) (code ({}) (<> (str (get node |text))))
+                (= t |text) (<> (s-get node |text))
+                (= t |strong) (create-list-element :strong ({}) (render-inlines (l-get node |children)))
+                (= t |em) (create-list-element :em ({}) (render-inlines (l-get node |children)))
+                (= t |del) (create-list-element :del ({}) (render-inlines (l-get node |children)))
+                (= t |codespan) (code ({}) (<> (s-get node |text)))
                 (= t |br) (br-el)
                 (= t |link)
                   create-list-element :a
-                    {} (:href (str (get node |href))) (:target |_blank) (:rel |noreferrer)
-                    render-inlines (get node |children)
+                    {} (:href (s-get node |href)) (:target |_blank) (:rel |noreferrer)
+                    render-inlines (l-get node |children)
                 true $ span ({})
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Element) (:open :decode)
+          :schema $ quote $ Fn JsObject (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
         'render-inlines $ %{} 'CodeEntry
           :code $ quote $ defn render-inlines (nodes)
-            -> (or nodes ([])) $ map-indexed $ fn (idx node)
+            -> nodes $ map-indexed $ fn (idx node)
               [] idx $ render-inline node
-          :schema $ quote $ Fn Dynamic (-> (List Dynamic)) (:open :decode)
+          :schema $ quote $ Fn (List JsObject) (-> (List (List respo.schema/Element))) (:features :js-ffi) (:open :decode)
         'render-lego-block $ %{} 'CodeEntry
           :code $ quote $ defn render-lego-block (blk)
             let
-                t $ get blk |type
-                props $ get blk |props
+                t $ s-get blk |type
+                props $ o-get blk |props
               cond
                 (= t |Statistic)
-                  comp-statistic (get props |title) (get props |value) (get props |suffix) (get props |percent)
+                  comp-statistic (s-get props |title) (s-get props |value) (s-get props |suffix) (has-val? props |percent) (n-get props |percent)
                 (= t |Progress)
-                  comp-progress (get props |percent) true false
+                  comp-progress (n-get props |percent) true false
                 (= t |MetricGrid)
-                  comp-metric-grid (get props |items)
+                  comp-metric-grid (l-get props |items)
                 (= t |Descriptions)
-                  comp-descriptions (get props |title) (get props |items)
+                  comp-descriptions (s-get props |title) (l-get props |items)
                 (= t |Alert)
-                  comp-alert (get props |type) (str (get props |title)) (get props |description)
+                  comp-alert (s-get props |type) (s-get props |title) (s-get props |description)
                 (= t |Steps)
-                  comp-steps (get props |current) (get props |items)
+                  comp-steps (n-get props |current) (l-get props |items)
                 true $ div ({})
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Element) (:open :decode)
+          :schema $ quote $ Fn JsObject (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.answer $ :require
           respo.core :refer $ defcomp div span pre code blockquote li input hr <> create-list-element
-          app.dom :refer $ table-el thead-el tbody-el small-el br-el
+          app.dom :refer $ table-el thead-el small-el br-el
+          app.data :refer $ s-get n-get b-get has-val? o-get l-get l-list-get l-rows-get
           app.comp.ui :refer $ comp-card comp-statistic comp-progress comp-metric-grid comp-descriptions comp-alert comp-steps
     'app.comp.stats $ %{} 'FileEntry
       :defs $ {}
         'comp-stats $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-stats (m limit)
             let
-                hit $ get m |hit
-                miss $ get m |miss
+                hit $ n-get m |hit
+                miss $ n-get m |miss
                 total-cache $ + hit miss
                 pct $ if (> total-cache 0)
-                  str (.!toFixed (* 100 (/ hit total-cache)) 1) |%
+                  str (n-fixed (* 100 (/ hit total-cache)) 1) |%
                   , |未提供
-                secs $ .!toFixed (/ (get m |ms) 1000) 1
-                reported $ get m |reported
-                requests $ get m |requests
-                cache-reports $ get m |cacheReports
-                estimate $ get m |estimate
-                tools $ get m |tools
-                first-ms $ get m |first
-                bar-pct $ min 100 (js/Math.round (* 100 (/ estimate limit)))
+                secs $ n-fixed (/ (n-get m |ms) 1000) 1
+                reported $ n-get m |reported
+                requests $ n-get m |requests
+                cache-reports $ n-get m |cacheReports
+                estimate $ n-get m |estimate
+                tools $ n-get m |tools
+                first-ms $ n-get m |first
+                bar-pct $ clamp-pct (n-round (* 100 (/ estimate limit)))
               details-el ({} (:class-name |stats))
                 summary-el ({})
                   <> $ str "|本次任务 · " requests "| 次请求 · " secs "| 秒"
                   icon-chevron-down |icon-end
                 div ({})
-                  <> $ str "|工具 " tools "| 次 · 重试 " (get m |retries) "| 次"
+                  <> $ str "|工具 " tools "| 次 · 重试 " (n-get m |retries) "| 次"
                     if (> first-ms 0) (str "| · 首段文本 " first-ms "| ms") |
-                when (> reported 0)
-                  comp-metric-grid $ []
-                    {} (|label "|输入 Token") (|value (get m |input))
-                    {} (|label "|输出 Token") (|value (get m |output))
+                if (> reported 0)
+                  Some $ comp-metric-pair "|输入 Token" (str (n-get m |input)) "|输出 Token" (str (n-get m |output))
+                  , None
                 div ({})
                   <> $ str "|用量上报 " reported |/ requests "| 次"
                 div ({})
                   <> $ str "|缓存命中率 " pct |（ cache-reports |/ requests "| 次上报）"
-                when (> cache-reports 0)
-                  div ({})
+                if (> cache-reports 0)
+                  Some $ div ({})
                     <> $ str "|命中 " hit "| · 未命中 " miss "| Token"
+                  , None
                 div ({})
                   <> $ str "|最近输入估算 " estimate "| / " limit "| Token"
                 div ({})
                   comp-progress bar-pct false true
-                  <> $ str "|压缩 " (get m |compacted) "| 轮 · 裁剪 " (get m |trimmed) "| 条结果"
-                  when (> tools 0)
-                    div ({})
-                      <> $ str "|工具结果估算 " (get m |rawToolTokens) "| → " (get m |sentToolTokens) "| Token"
-          :schema $ quote $ Fn Dynamic Number (-> respo.schema/Component) (:features :js-ffi) (:open :decode)
+                  <> $ str "|压缩 " (n-get m |compacted) "| 轮 · 裁剪 " (n-get m |trimmed) "| 条结果"
+                  if (> tools 0)
+                    Some $ div ({})
+                      <> $ str "|工具结果估算 " (n-get m |rawToolTokens) "| → " (n-get m |sentToolTokens) "| Token"
+                    , None
+          :schema $ quote $ Fn JsObject Number (-> respo.schema/Component) (:features :js-ffi)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.stats $ :require
           respo.core :refer $ defcomp div <>
           app.dom :refer $ details-el summary-el
+          app.data :refer $ n-get n-fixed n-round clamp-pct
           app.comp.icons :refer $ icon-chevron-down
-          app.comp.ui :refer $ comp-metric-grid comp-progress
+          app.comp.ui :refer $ comp-metric-pair comp-progress
     'app.comp.debug $ %{} 'FileEntry
       :defs $ {}
         'comp-debug-panel $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-debug-panel (snap)
             let
-                tools $ get snap |tools
-                logs $ get snap |logs
-                connected? $ get snap |connected
-                page-error $ get snap |pageError
-                disabled? $ or (get snap |busy) (get snap |manual)
+                tools $ l-get snap |tools
+                logs $ l-str-get snap |logs
+                connected? $ b-get snap |connected
+                page-error $ s-get snap |pageError
+                disabled? $ or (b-get snap |busy) (b-get snap |manual)
               main-el ({} (:class-name |debug))
                 comp-card true
                   div ({} (:class-name |row))
@@ -489,16 +592,19 @@
                         :on-click $ fn (e d!) (.!refresh controller)
                       icon-refresh
                   small-el ({})
-                    <> $ str (get snap |pageApi) "| · " (get snap |stamp) "| 自动检测"
-                  when (not= page-error |)
-                    comp-alert |info page-error nil
-                  when (and connected? (empty? tools))
-                    p ({}) (<> |当前页面尚未注册工具，注册后会自动显示。)
-                  when (not (empty? tools))
-                    p ({}) (<> |手动执行会直接操作网页，结果仅在本地显示。)
+                    <> $ str (s-get snap |pageApi) "| · " (s-get snap |stamp) "| 自动检测"
+                  if (not= page-error |)
+                    Some $ comp-alert |info page-error |
+                    , None
+                  if (and connected? (empty? tools))
+                    Some $ p ({}) (<> |当前页面尚未注册工具，注册后会自动显示。)
+                    , None
+                  if (not (empty? tools))
+                    Some $ p ({}) (<> |手动执行会直接操作网页，结果仅在本地显示。)
+                    , None
                 create-list-element :div ({})
                   -> tools $ map $ fn (t)
-                    [] (get t |key) (comp-debug-tool t disabled?)
+                    [] (s-get t |key) (comp-debug-tool t disabled?)
                 div ({} (:class-name |row))
                   b-el ({}) (<> (str "|调用记录 · " (count logs)))
                   button
@@ -510,40 +616,42 @@
                   create-list-element :div ({})
                     -> logs $ map-indexed $ fn (idx entry)
                       [] idx $ pre ({}) (<> entry)
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
+          :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
         'comp-debug-tool $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-debug-tool (t disabled?)
             let
-                t-key $ get t |key
-                waiting? $ get t |waiting
-                output $ get t |output
+                t-key $ s-get t |key
+                waiting? $ b-get t |waiting
+                output $ s-get t |output
               details-el ({})
                 summary-el ({})
                   icon-blocks
-                  <> (get t |name)
+                  <> (s-get t |name)
                   icon-chevron-down |icon-end
-                p ({}) (<> (get t |description))
+                p ({}) (<> (s-get t |description))
                 details-el ({})
                   summary-el ({})
                     <> "|查看 Schema "
                     icon-chevron-down |icon-end
-                  pre ({}) (<> (get t |schemaPretty))
+                  pre ({}) (<> (s-get t |schemaPretty))
                 label-el ({})
                   <> "|参数 · JSON"
-                  textarea $ {} (:rows 5) (:spell-check false) (:value (get t |input))
+                  textarea $ {} (:rows 5) (:spell-check false) (:value (s-get t |input))
                     :on-input $ fn (e d!) (.!setToolInput controller t-key (event-value e))
                 button
                   {} (:type |button) (:class-name |primary) (:disabled (or disabled? waiting?))
                     :on-click $ fn (e d!) (.!runDebugTool controller t-key)
                   icon-play
                   <> $ if waiting? |执行中… |在页面执行
-                when (not= output |)
-                  pre ({}) (<> output)
-          :schema $ quote $ Fn Dynamic Bool (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
+                if (not= output |)
+                  Some $ pre ({}) (<> output)
+                  , None
+          :schema $ quote $ Fn JsObject Bool (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.debug $ :require
           respo.core :refer $ defcomp div p pre button textarea <> event-value create-list-element
           app.dom :refer $ main-el b-el small-el details-el summary-el label-el
+          app.data :refer $ s-get b-get l-get l-str-get
           app.comp.icons :refer $ icon-refresh icon-blocks icon-chevron-down icon-play
           app.comp.ui :refer $ comp-card comp-alert
           |../src/sidechat-controller.ts :refer $ controller
@@ -552,22 +660,20 @@
         'comp-settings-dialog $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-settings-dialog (snap)
             let
-                p-id $ get snap |settingsProvider
-                err $ get snap |settingsError
+                p-id $ s-get snap |settingsProvider
+                err $ s-get snap |settingsError
               div
                 {} (:class-name |overlay)
                   :on-click $ fn (e d!)
-                    let
-                        ev $ get e :event
-                      when (= (.-target ev) (.-currentTarget ev))
-                        .!closeSettings controller
+                    when (same-target? (:event e))
+                      .!closeSettings controller
                   :on-keydown $ fn (e d!)
                     when (= |Escape (:key (keyboard-info e)))
                       .!closeSettings controller
                 form-el
                   {}
                     :on-submit $ fn (e d!)
-                      .!preventDefault (get e :event)
+                      prevent-def! (:event e)
                       .!saveSettings controller
                   header-el ({})
                     b-el ({}) (<> |模型设置)
@@ -586,49 +692,53 @@
                         :class-name $ if (= p-id |custom) |active |
                         :on-click $ fn (e d!) (.!setSettingsProvider controller |custom)
                       <> |自定义
-                  when (= p-id |official)
-                    div ({})
+                  if (= p-id |official)
+                    Some $ div ({})
                       p ({})
                         comp-tag |推荐 true false
                         <> "| 官方直连接口"
                       p ({})
-                        <> $ str (get snap |settingsBuiltInName) "| · " (get snap |settingsBuiltInId)
-                      code ({}) (<> (get snap |settingsBuiltInEndpoint))
-                  when (= p-id |custom)
-                    div ({})
+                        <> $ str (s-get snap |settingsBuiltInName) "| · " (s-get snap |settingsBuiltInId)
+                      code ({}) (<> (s-get snap |settingsBuiltInEndpoint))
+                    , None
+                  if (= p-id |custom)
+                    Some $ div ({})
                       p ({}) (<> "|支持 OpenAI 兼容的 Chat Completions 接口。模型 ID 由服务商提供。")
                       label-el ({})
                         <> "|Base URL"
                         input $ {}
-                          :value $ get snap |settingsBaseUrl
+                          :value $ s-get snap |settingsBaseUrl
                           :placeholder |https://api.example.com/v1
                           :on-input $ fn (e d!) (.!setSettingsBaseUrl controller (event-value e))
                       label-el ({})
                         <> "|模型 ID"
                         input $ {}
-                          :value $ get snap |settingsModel
+                          :value $ s-get snap |settingsModel
                           :placeholder "|例如 qwen-plus"
                           :on-input $ fn (e d!) (.!setSettingsModel controller (event-value e))
+                    , None
                   label-el ({})
                     <> $ if (= p-id |custom) "|API Key" "|访问 Token"
                     input $ {} (:type |password) (:auto-complete |off)
                       :placeholder $ if (= p-id |official) "|输入 DeepSeek API Key" "|输入 API Key"
-                      :value $ get snap |settingsToken
+                      :value $ s-get snap |settingsToken
                       :on-input $ fn (e d!) (.!setSettingsToken controller (event-value e))
                   small-el ({})
                     <> "|API Key 按服务分别保存在本机扩展存储中，留空保存可删除。切换服务后开启新对话，原会话可从历史恢复。"
                   p ({})
                     <> "|发送消息时会附带当前页工具定义。调用后，工具结果将发给所选服务。请注意确认页面数据是否适合发送给所选模型。"
-                  when (not= err |)
-                    p ({} (:role |alert)) (<> err)
+                  if (not= err |)
+                    Some $ p ({} (:role |alert)) (<> err)
+                    , None
                   button ({} (:type |submit) (:class-name "|primary block"))
                     icon-check
                     <> |保存设置
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
+          :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.settings $ :require
           respo.core :refer $ defcomp div p code button input <> event-value keyboard-info
           app.dom :refer $ form-el header-el b-el label-el small-el
+          app.data :refer $ s-get same-target? prevent-def!
           app.comp.icons :refer $ icon-x icon-check
           app.comp.ui :refer $ comp-tag
           |../src/sidechat-controller.ts :refer $ controller
@@ -637,27 +747,25 @@
         'comp-history-dialog $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-history-dialog (snap)
             let
-                rows $ get snap |historyRows
-                query $ get snap |historyQuery
-                total-matches $ get snap |historyTotalMatches
-                shown-count $ get snap |historyCount
-                editing-id $ get snap |historyEditingId
-                edit-draft $ get snap |historyEditDraft
-                deleting-id $ get snap |historyDeletingId
+                rows $ l-get snap |historyRows
+                query $ s-get snap |historyQuery
+                total-matches $ n-get snap |historyTotalMatches
+                shown-count $ n-get snap |historyCount
+                editing-id $ s-get snap |historyEditingId
+                edit-draft $ s-get snap |historyEditDraft
+                deleting-id $ s-get snap |historyDeletingId
               div
                 {} (:class-name |overlay)
                   :on-click $ fn (e d!)
-                    let
-                        ev $ get e :event
-                      when (= (.-target ev) (.-currentTarget ev))
-                        .!closeHistory controller
+                    when (same-target? (:event e))
+                      .!closeHistory controller
                   :on-keydown $ fn (e d!)
                     when (= |Escape (:key (keyboard-info e)))
                       .!closeHistory controller
                 form-el
                   {} (:class-name |history) (:role |dialog) (:aria-label |历史会话)
                     :on-submit $ fn (e d!)
-                      .!preventDefault (get e :event)
+                      prevent-def! (:event e)
                       .!submitRenameHistory controller
                   header-el ({})
                     b-el ({}) (<> |历史会话)
@@ -672,17 +780,19 @@
                       icon-x
                   input $ {} (:auto-focus true) (:placeholder |搜索会话标题) (:value query)
                     :on-input $ fn (e d!) (.!setHistoryQuery controller (event-value e))
-                  when (get snap |historyFailed)
-                    small-el ({} (:role |alert)) (<> |无法读写本地历史，请检查存储空间。)
+                  if (b-get snap |historyFailed)
+                    Some $ small-el ({} (:role |alert)) (<> |无法读写本地历史，请检查存储空间。)
+                    , None
                   div ({} (:class-name |chatList))
-                    when (empty? rows)
-                      p ({}) (<> (if (= query |) |还没有历史会话 |没有匹配的会话))
+                    if (empty? rows)
+                      Some $ p ({}) (<> (if (= query |) |还没有历史会话 |没有匹配的会话))
+                      , None
                     create-list-element :div ({})
                       -> rows $ map $ fn (c)
                         let
-                            cid $ get c |id
-                            ctitle $ get c |title
-                            active? $ get c |active
+                            cid $ s-get c |id
+                            ctitle $ s-get c |title
+                            active? $ b-get c |active
                           [] cid $ div
                             {} (:class-name |chatRow) (:aria-current (if active? |true |false))
                             cond
@@ -691,7 +801,7 @@
                                   input $ {} (:aria-label |会话标题) (:auto-focus true) (:max-length 80) (:value edit-draft)
                                     :on-input $ fn (e d!) (.!setHistoryEditDraft controller (event-value e))
                                   button
-                                    {} (:type |submit) (:title |保存标题) (:disabled (= (.!trim edit-draft) |))
+                                    {} (:type |submit) (:title |保存标题) (:disabled (= (s-trim edit-draft) |))
                                     icon-check
                                   button
                                     {} (:type |button) (:title |取消)
@@ -700,7 +810,7 @@
                               (= deleting-id cid)
                                 div ({} (:class-name |chatRow) (:style ({} (:flex 1) (:padding 0))))
                                   span ({})
-                                    <> $ str |永久删除「 (.!slice ctitle 0 12) |」？
+                                    <> $ str |永久删除「 (s-slice ctitle 0 12) |」？
                                   button
                                     {} (:type |button) (:class-name |danger)
                                       :on-click $ fn (e d!) (.!confirmDeleteHistory controller cid)
@@ -716,7 +826,7 @@
                                       :on-click $ fn (e d!) (.!chooseChat controller cid)
                                     span ({}) (<> ctitle)
                                     small-el ({})
-                                      <> $ str (get c |providerLabel) "| · " (get c |updatedLabel) (if active? "| · 当前" |)
+                                      <> $ str (s-get c |providerLabel) "| · " (s-get c |updatedLabel) (if active? "| · 当前" |)
                                   button
                                     {} (:type |button) (:title |重命名)
                                       :on-click $ fn (e d!) (.!startRenameHistory controller cid ctitle)
@@ -725,17 +835,19 @@
                                     {} (:type |button) (:title |删除会话)
                                       :on-click $ fn (e d!) (.!startDeleteHistory controller cid)
                                     icon-trash
-                    when (> total-matches shown-count)
-                      button
+                    if (> total-matches shown-count)
+                      Some $ button
                         {} (:type |button) (:class-name |older)
                           :on-click $ fn (e d!) (.!showMoreHistory controller)
                         <> $ str |更多会话（还有 (- total-matches shown-count) "| 个）"
+                      , None
                   small-el ({}) (<> |仅保存在本机。恢复会话时将使用原来的模型服务。)
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
+          :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.history $ :require
           respo.core :refer $ defcomp div span p button input <> event-value keyboard-info create-list-element
           app.dom :refer $ form-el header-el b-el small-el
+          app.data :refer $ s-get n-get b-get l-get s-trim s-slice same-target? prevent-def!
           app.comp.icons :refer $ icon-plus icon-x icon-check icon-pencil icon-trash
           |../src/sidechat-controller.ts :refer $ controller
     'app.comp.cache $ %{} 'FileEntry
@@ -743,20 +855,18 @@
         'comp-cache-dialog $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-cache-dialog (snap)
             let
-                docs $ get snap |cachedDocs
+                docs $ l-get snap |cachedDocs
               div
                 {} (:class-name |overlay)
                   :on-click $ fn (e d!)
-                    let
-                        ev $ get e :event
-                      when (= (.-target ev) (.-currentTarget ev))
-                        .!closeCache controller
+                    when (same-target? (:event e))
+                      .!closeCache controller
                   :on-keydown $ fn (e d!)
                     when (= |Escape (:key (keyboard-info e)))
                       .!closeCache controller
                 form-el
                   {} (:class-name "|history cacheDialog") (:role |dialog) (:aria-label |本地文档缓存)
-                    :on-submit $ fn (e d!) (.!preventDefault (get e :event))
+                    :on-submit $ fn (e d!) (prevent-def! (:event e))
                   header-el ({})
                     b-el ({}) (<> |本地文档缓存)
                     button
@@ -765,42 +875,45 @@
                       icon-x
                   small-el ({}) (<> "|仅存在当前侧栏内存中。切换网页或会话时清理，单条缓存最多保留 20 分钟。")
                   div ({} (:class-name |chatList))
-                    when (empty? docs)
-                      p ({}) (<> |暂无缓存)
+                    if (empty? docs)
+                      Some $ p ({}) (<> |暂无缓存)
+                      , None
                     create-list-element :div ({})
                       -> docs $ map $ fn (doc)
-                        [] (get doc |id) (comp-cached-doc doc)
+                        [] (s-get doc |id) (comp-cached-doc doc)
                   button
                     {} (:type |button) (:disabled (empty? docs))
                       :on-click $ fn (e d!) (.!clearDocuments controller)
                     <> |清空缓存
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
+          :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
         'comp-cached-doc $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-cached-doc (doc)
             let
-                doc-id $ get doc |id
-                text-len $ count (get doc |text)
-                p-size $ get doc |pageSize
+                doc-id $ s-get doc |id
+                text-len $ count (s-get doc |text)
+                p-size $ n-get doc |pageSize
               details-el ({})
                 summary-el ({})
-                  <> $ str (get doc |source) "| · " (get doc |lengthLabel) "| 字符"
-                pre ({}) (<> (get doc |slice))
-                when (> text-len p-size)
-                  div ({} (:class-name |row))
+                  <> $ str (s-get doc |source) "| · " (s-get doc |lengthLabel) "| 字符"
+                pre ({}) (<> (s-get doc |slice))
+                if (> text-len p-size)
+                  Some $ div ({} (:class-name |row))
                     button
-                      {} (:type |button) (:disabled (not (get doc |hasPrev)))
+                      {} (:type |button) (:disabled (not (b-get doc |hasPrev)))
                         :on-click $ fn (e d!) (.!pageCachedDoc controller doc-id -1)
                       <> |上一段
-                    small-el ({}) (<> (get doc |rangeLabel))
+                    small-el ({}) (<> (s-get doc |rangeLabel))
                     button
-                      {} (:type |button) (:disabled (not (get doc |hasNext)))
+                      {} (:type |button) (:disabled (not (b-get doc |hasNext)))
                         :on-click $ fn (e d!) (.!pageCachedDoc controller doc-id 1)
                       <> |下一段
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
+                  , None
+          :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.cache $ :require
           respo.core :refer $ defcomp div p pre button <> keyboard-info create-list-element
           app.dom :refer $ form-el header-el b-el small-el details-el summary-el
+          app.data :refer $ s-get n-get b-get l-get same-target? prevent-def!
           app.comp.icons :refer $ icon-x
           |../src/sidechat-controller.ts :refer $ controller
     'app.comp.container $ %{} 'FileEntry
@@ -808,29 +921,30 @@
         'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (snap)
             let
-                ready? $ get snap |ready
-                storage-error $ get snap |storageError
-                debug? $ get snap |debug
-                busy? $ get snap |busy
-                manual? $ get snap |manual
-                connected? $ get snap |connected
-                tools $ get snap |tools
-                model-name $ get snap |modelName
-                has-key? $ get snap |hasKey
-                dest-changed? $ get snap |destinationChanged
-                title $ get snap |title
-                start $ get snap |start
-                total $ get snap |total
-                visible-count $ get snap |visibleCount
-                page-size $ get snap |pageSize
-                past? $ get snap |past
-                away? $ get snap |away
-                transcript $ get snap |transcript
-                approval $ get snap |approval
-                draft $ get snap |draft
-                permission $ get snap |permission
-                provider-label $ get snap |providerLabel
-                stats $ get snap |stats
+                ready? $ b-get snap |ready
+                storage-error $ s-get snap |storageError
+                debug? $ b-get snap |debug
+                busy? $ b-get snap |busy
+                manual? $ b-get snap |manual
+                connected? $ b-get snap |connected
+                tools $ l-get snap |tools
+                model-name $ s-get snap |modelName
+                has-key? $ b-get snap |hasKey
+                dest-changed? $ b-get snap |destinationChanged
+                start $ n-get snap |start
+                total $ n-get snap |total
+                visible-count $ n-get snap |visibleCount
+                page-size $ n-get snap |pageSize
+                past? $ b-get snap |past
+                away? $ b-get snap |away
+                transcript $ l-get snap |transcript
+                has-approval? $ has-val? snap |approval
+                approval $ o-get snap |approval
+                draft $ s-get snap |draft
+                permission $ s-get snap |permission
+                provider-label $ s-get snap |providerLabel
+                has-stats? $ has-val? snap |stats
+                stats $ o-get snap |stats
               if (not ready?)
                 main-el ({}) (<> (if (= storage-error |) |正在恢复会话… storage-error))
                 div ({} (:class-name |app-shell))
@@ -859,44 +973,48 @@
                       {} (:type |button) (:title |模型设置) (:disabled busy?)
                         :on-click $ fn (e d!) (.!openSettings controller)
                       icon-settings
-                  when (not= storage-error |)
-                    small-el ({} (:role |alert)) (<> storage-error)
+                  if (not= storage-error |)
+                    Some $ small-el ({} (:role |alert)) (<> storage-error)
+                    , None
                   button
                     {} (:type |button) (:class-name |site)
                       :on-click $ fn (e d!) (.!setDebug controller true)
                     icon-globe
-                    span ({} (:class-name |site-host)) (<> (get snap |pageHost))
-                    comp-tag (get snap |statusText) connected? true
+                    span ({} (:class-name |site-host)) (<> (s-get snap |pageHost))
+                    comp-tag (s-get snap |statusText) connected? true
                   if debug?
                     comp-debug-panel snap
                     div ({} (:style ({} (:display :flex) (:flex 1) (:flex-direction :column) (:min-height 0))))
                       main-el
                         {} (:class-name |transcript)
-                          :on-scroll $ fn (e d!) (.!onTranscriptScroll controller (get e :event))
+                          :on-scroll $ fn (e d!) (.!onTranscriptScroll controller (:event e))
                         div ({} (:class-name |transcriptContent))
-                          when dest-changed?
-                            comp-alert |warning |此会话绑定了其他自定义地址或模型 |请恢复原配置，或新建会话后继续。
-                          when (= 0 (get snap |linesCount))
-                            div ({} (:class-name |welcome))
+                          if dest-changed?
+                            Some $ comp-alert |warning |此会话绑定了其他自定义地址或模型 |请恢复原配置，或新建会话后继续。
+                            , None
+                          if (= 0 (n-get snap |linesCount))
+                            Some $ div ({} (:class-name |welcome))
                               img $ {} (:class-name |welcomeIcon) (:src |/icons/128.png) (:alt |)
                               h1 ({}) (<> |今天想做什么？)
                               p ({})
                                 <> $ str "|与 " model-name "| 对话，或通过 WebMCP"
                                 br-el
                                 <> |调用当前页面的工具。
-                              when (not has-key?)
-                                button
+                              if (not has-key?)
+                                Some $ button
                                   {} (:type |button) (:class-name |primary)
                                     :on-click $ fn (e d!) (.!openSettings controller)
                                   icon-key-round
                                   <> |配置模型
+                                , None
                               div ({} (:class-name |suggestions))
-                                when (> (count tools) 0)
-                                  button
+                                if (> (count tools) 0)
+                                  Some $ button
                                     {} (:type |button)
                                       :on-click $ fn (e d!) (.!send controller |介绍当前页面可用的工具和使用示例)
                                     <> |这个页面能做什么？
                                     icon-arrow-up-right
+                                  , None
                                 button
                                   {} (:type |button)
                                     :on-click $ fn (e d!) (.!send controller "|用简单的例子解释 WebMCP")
@@ -908,57 +1026,69 @@
                                   icon-plug-zap
                                   <> |检查页面工具
                                   icon-arrow-up-right
-                          when (> start 0)
-                            button
+                            , None
+                          if (> start 0)
+                            Some $ button
                               {} (:type |button) (:class-name |older)
-                                :on-click $ fn (e d!) (.!viewPage controller (max 0 (- start page-size)) start)
+                                :on-click $ fn (e d!)
+                                  let
+                                      prev-start $ if (> (- start page-size) 0) (- start page-size) 0
+                                    .!viewPage controller prev-start start
                               <> $ str |查看更早的消息（还有 start "| 条）"
+                            , None
                           create-list-element :div ({})
                             -> transcript $ map $ fn (line)
                               let
-                                  role $ get line |role
-                                [] (get line |key)
+                                  role $ s-get line |role
+                                [] (s-get line |key)
                                   article-el ({} (:class-name role))
                                     if (= role |assistant)
                                       div ({})
                                         b-el ({})
                                           icon-audio-lines
                                           <> model-name
-                                        comp-answer (get line |blocks)
-                                      <> (get line |content)
-                          when (and (not past?) busy? (nil? approval))
-                            small-el ({} (:role |status)) (<> (get snap |progressStatus))
-                          when (some? stats)
-                            comp-stats stats (get snap |limit)
-                        when (get snap |hasAnswer)
-                          button
+                                        comp-answer (l-get line |blocks)
+                                      <> (s-get line |content)
+                          if (and (not past?) busy? (not has-approval?))
+                            Some $ small-el ({} (:role |status)) (<> (s-get snap |progressStatus))
+                            , None
+                          if has-stats?
+                            Some $ comp-stats stats (n-get snap |limit)
+                            , None
+                        if (b-get snap |hasAnswer)
+                          Some $ button
                             {} (:type |button) (:class-name |answerStart) (:title |跳到当前回复开头)
                               :on-click $ fn (e d!) (.!jumpToAnswer controller)
                             icon-arrow-up
                             <> |回复开头
-                      when (or away? past?)
-                        div ({} (:class-name |pageActions))
-                          when past?
-                            small-el ({}) (<> (str (+ start 1) |– (+ start visible-count) "| / " total))
-                          when past?
-                            button
+                          , None
+                      if (or away? past?)
+                        Some $ div ({} (:class-name |pageActions))
+                          if past?
+                            Some $ small-el ({}) (<> (str (+ start 1) |– (+ start visible-count) "| / " total))
+                            , None
+                          if past?
+                            Some $ button
                               {} (:type |button)
                                 :on-click $ fn (e d!)
                                   let
                                       next-start $ + start visible-count
-                                    .!viewPage controller next-start (min total (+ next-start page-size))
+                                      next-end $ if (< (+ next-start page-size) total) (+ next-start page-size) total
+                                    .!viewPage controller next-start next-end
                               <> |下一页
+                            , None
                           button
                             {} (:type |button)
                               :on-click $ fn (e d!) (.!latest controller)
-                            icon-chevron-down
+                            icon-chevron-down |
                             <> |回到最新
-                      when (some? approval)
-                        section-el ({} (:class-name |confirm))
-                          b-el ({}) (<> (str "|允许调用 " (get approval |toolName) |？))
-                          pre ({}) (<> (get approval |argsPretty))
+                        , None
+                      if has-approval?
+                        Some $ section-el ({} (:class-name |confirm))
+                          b-el ({}) (<> (str "|允许调用 " (s-get approval |toolName) |？))
+                          pre ({}) (<> (s-get approval |argsPretty))
                           small-el ({})
-                            <> $ str "|将在 " (get snap |pageHost) "| 执行，并把结果发给" provider-label |服务。
+                            <> $ str "|将在 " (s-get snap |pageHost) "| 执行，并把结果发给" provider-label |服务。
                           div ({} (:class-name |row))
                             button
                               {} (:type |button)
@@ -968,6 +1098,7 @@
                               {} (:type |button) (:class-name |primary)
                                 :on-click $ fn (e d!) (.!resolveApproval controller true)
                               <> |允许一次
+                        , None
                       footer-el ({})
                         textarea $ {} (:rows 2)
                           :placeholder "|输入消息，Shift + Enter 换行"
@@ -975,10 +1106,11 @@
                           :title "|在开头按 ↑ 回看提问，↓ 返回草稿"
                           :on-click $ fn (e d!) (.!resetRecall controller)
                           :on-input $ fn (e d!) (.!setDraft controller (event-value e))
-                          :on-keydown $ fn (e d!) (.!handleComposerKeyDown controller (get e :event))
-                        when (get snap |showHint)
-                          small-el ({} (:role |status) (:class-name |autoHint))
+                          :on-keydown $ fn (e d!) (.!handleComposerKeyDown controller (:event e))
+                        if (b-get snap |showHint)
+                          Some $ small-el ({} (:role |status) (:class-name |autoHint))
                             <> $ str |本页工具将自动执行，结果会发送至 provider-label |。
+                          , None
                         div ({} (:class-name "|row controls"))
                           button
                             {} (:type |button) (:class-name |provider)
@@ -986,8 +1118,8 @@
                               :disabled busy?
                               :on-click $ fn (e d!) (.!openSettings controller)
                             i-el ({} (:class-name (if has-key? |on |)))
-                            span ({}) (<> (get snap |providerShortLabel))
-                            icon-chevron-down
+                            span ({}) (<> (s-get snap |providerShortLabel))
+                            icon-chevron-down |
                           button
                             {} (:type |button) (:class-name |cacheButton) (:aria-label |本地文档缓存) (:title |本地文档缓存)
                               :on-click $ fn (e d!) (.!openCache controller)
@@ -1009,20 +1141,24 @@
                               icon-square
                             button
                               {} (:type |button) (:title |发送) (:class-name |primary)
-                                :disabled $ or (= (.!trim draft) |) manual? dest-changed?
+                                :disabled $ or (= (s-trim draft) |) manual? dest-changed?
                                 :on-click $ fn (e d!) (.!send controller draft)
                               icon-arrow-up
-                  when (get snap |cacheOpen)
-                    comp-cache-dialog snap
-                  when (get snap |historyOpen)
-                    comp-history-dialog snap
-                  when (get snap |settingsOpen)
-                    comp-settings-dialog snap
-          :schema $ quote $ Fn Dynamic (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
+                  if (b-get snap |cacheOpen)
+                    Some $ comp-cache-dialog snap
+                    , None
+                  if (b-get snap |historyOpen)
+                    Some $ comp-history-dialog snap
+                    , None
+                  if (b-get snap |settingsOpen)
+                    Some $ comp-settings-dialog snap
+                    , None
+          :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.container $ :require
           respo.core :refer $ defcomp div span p h1 img pre button textarea select option <> event-value create-list-element
           app.dom :refer $ header-el footer-el main-el nav-el article-el section-el small-el b-el em-el i-el br-el
+          app.data :refer $ s-get n-get b-get has-val? o-get l-get s-trim
           app.comp.icons :refer $ icon-messages icon-blocks icon-history icon-plus icon-settings icon-globe icon-key-round icon-arrow-up-right icon-plug-zap icon-audio-lines icon-arrow-up icon-chevron-down icon-database icon-square
           app.comp.ui :refer $ comp-tag comp-alert
           app.comp.answer :refer $ comp-answer
@@ -1035,8 +1171,8 @@
     'app.main $ %{} 'FileEntry
       :defs $ {}
         '*snapshot $ %{} 'CodeEntry
-          :code $ quote $ defref *snapshot ({})
-          :schema $ quote $ Ref Dynamic
+          :code $ quote $ defref *snapshot (js-object)
+          :schema $ quote $ Ref JsObject
         '*store $ %{} 'CodeEntry
           :code $ quote $ defref *store (app.types/Store :tick 0)
           :schema $ quote $ Ref app.types/Store
@@ -1049,7 +1185,7 @@
         'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             .!subscribe controller $ fn (snap)
-              reset! *snapshot (to-calcit-data snap)
+              reset! *snapshot snap
               render-app!
             , &unit
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)

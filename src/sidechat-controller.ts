@@ -1350,3 +1350,64 @@ class SidechatController {
 }
 
 export const controller = new SidechatController();
+
+export function getStr(obj: any, key: string): string {
+  const v = obj?.[key];
+  return v === undefined || v === null ? "" : String(v);
+}
+
+export function getNum(obj: any, key: string): number {
+  const v = obj?.[key];
+  return typeof v === "number" && Number.isFinite(v) ? v : 0;
+}
+
+export function getBool(obj: any, key: string): boolean {
+  return Boolean(obj?.[key]);
+}
+
+export function hasVal(obj: any, key: string): boolean {
+  const v = obj?.[key];
+  return v !== undefined && v !== null && v !== "";
+}
+
+export function getObj(obj: any, key: string): any {
+  return obj?.[key] ?? null;
+}
+
+export function getList(obj: any, key: string): any[] {
+  const v = obj?.[key];
+  return Array.isArray(v) ? v : [];
+}
+
+export function strTrim(s: string): string {
+  return s.trim();
+}
+
+export function strSlice(s: string, start: number, end: number): string {
+  return s.slice(start, end);
+}
+
+export function numFixed(n: number, digits: number): string {
+  return n.toFixed(digits);
+}
+
+export function numRound(n: number): number {
+  return Math.round(n);
+}
+
+export function clampPct(n: number): number {
+  return Math.max(0, Math.min(100, n));
+}
+
+export function isSameTarget(ev: any): boolean {
+  return Boolean(ev && ev.target === ev.currentTarget);
+}
+
+export function preventDef(ev: any): void {
+  ev?.preventDefault?.();
+}
+
+export function listLen(arr: any): number {
+  return Array.isArray(arr) ? arr.length : 0;
+}
+

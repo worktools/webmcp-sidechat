@@ -51,3 +51,9 @@ jobs:
       run: |
         yarn test:runtime
         yarn build
+
+    - name: "upload Chrome extension dist"
+      uses: actions/upload-artifact@v4
+      with:
+        name: webmcp-sidechat-dist
+        path: dist/
