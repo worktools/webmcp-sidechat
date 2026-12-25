@@ -1189,8 +1189,8 @@ class SidechatController {
     return blocks;
   }
 
-  isSameTarget = (ev: any): boolean => {
-    return Boolean(ev && ev.target === ev.currentTarget);
+  isSameTarget = (ev: any): boolean | null => {
+    return ev && ev.target === ev.currentTarget ? true : null;
   };
 
   preventDef = (ev: any): void => {

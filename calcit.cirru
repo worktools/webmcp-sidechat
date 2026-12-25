@@ -135,7 +135,7 @@
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
-            = true (.!isSameTarget controller ev)
+            not (js-nullish? (.!isSameTarget controller ev))
           :schema $ quote $ Fn respo.schema/StateValue (-> Bool) (:features :js-ffi)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.data $ :require
