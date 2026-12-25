@@ -1,4 +1,6 @@
 
 {} (:calcit-version |0.78.0)
-  :version |0.0.15
-  :dependencies $ {} $ |calcit-lang/calcit.std |0.3.2
+  :version |0.5.2
+  :dependencies $ {}
+    |Respo/respo.calcit |0.20.24
+    |calcit-lang/js-ffi |0.2.55

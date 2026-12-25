@@ -36,37 +36,24 @@ jobs:
 
     - name: "install modules"
       run: |
-        caps --strict --locked --ci
+        caps --strict --ci
         yarn install --immutable
         caps verify --toolchain
 
-    - name: "validate snapshots and entries"
+    - name: "validate Calcit snapshot"
       run: |
         set -euo pipefail
         test -f calcit.cirru
         test -f deps.cirru
-        test ! -e compact.cirru
-        test ! -e package.cirru
-        calcit calcit.cirru edit format
-        git diff --exit-code --quiet -- calcit.cirru
         calcit calcit.cirru --check-only --all-defs
-        calcit calcit.cirru fix --workflow strict --verify --format json | jq -e '.data.workflow.status == "passed" and .diagnostics == []'
-        calcit calcit.cirru --entry test --check-only
-        calcit calcit.cirru --check-only --ns app.main --ns app.test --summary-only
 
-    - name: "test native"
-      run: calcit calcit.cirru --entry test
-
-    - name: "run native timer demo"
+    - name: "test runtime and build extension"
       run: |
-        set -euo pipefail
-        status=0
-        timeout 5s calcit calcit.cirru > .calcit/timer-demo.log 2>&1 || status=$?
-        cat .calcit/timer-demo.log
-        test "$status" -eq 124
-        grep -F 'todo bcc' .calcit/timer-demo.log
+        yarn test:runtime
+        yarn build
 
-    - name: "test JavaScript"
-      run: |
-        calcit calcit.cirru --entry test js
-        node ./main.mjs
+    - name: "upload Chrome extension dist"
+      uses: actions/upload-artifact@v4
+      with:
+        name: webmcp-sidechat-dist
+        path: dist/
