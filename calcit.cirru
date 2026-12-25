@@ -134,7 +134,7 @@
           :code $ quote $ defn raw-event (e)
             let
                 f $ js-cast asObj $ Fn JsValue (-> JsObject)
-              f (respo.core/&event-field e :event)
+              f (calcit.js/to-js-data (respo.core/&event-field e :event))
           :schema $ quote $ Fn Dynamic (-> JsObject) (:features :js-ffi) (:open :decode)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
