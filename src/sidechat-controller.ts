@@ -1411,3 +1411,12 @@ export function listLen(arr: any): number {
   return Array.isArray(arr) ? arr.length : 0;
 }
 
+export function getAt(arr: any, idx: number): any {
+  return Array.isArray(arr) ? arr[idx] ?? null : null;
+}
+
+export function getStrAt(arr: any, idx: number): string {
+  const v = Array.isArray(arr) ? arr[idx] : "";
+  return v === undefined || v === null ? "" : String(v);
+}
+

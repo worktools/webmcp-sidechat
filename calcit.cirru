@@ -40,27 +40,48 @@
         'l-get $ %{} 'CodeEntry
           :code $ quote $ defn l-get (obj k)
             let
-                f $ js-cast getList $ Fn JsObject String (-> JsObject)
-              decode-map-as (to-calcit-data (f obj k)) (List JsObject)
-          :schema $ quote $ Fn JsObject String (-> (List JsObject)) (:features :js-ffi) (:open :decode)
+                f-list $ js-cast getList $ Fn JsObject String (-> JsObject)
+                f-len $ js-cast listLen $ Fn JsObject (-> Number)
+                f-at $ js-cast getAt $ Fn JsObject Number (-> JsObject)
+                arr $ f-list obj k
+              -> (range (f-len arr)) $ map $ fn (i) (f-at arr i)
+          :schema $ quote $ Fn JsObject String (-> (List JsObject)) (:features :js-ffi)
         'l-str-get $ %{} 'CodeEntry
           :code $ quote $ defn l-str-get (obj k)
             let
-                f $ js-cast getList $ Fn JsObject String (-> JsObject)
-              decode-map-as (to-calcit-data (f obj k)) (List String)
-          :schema $ quote $ Fn JsObject String (-> (List String)) (:features :js-ffi) (:open :decode)
+                f-list $ js-cast getList $ Fn JsObject String (-> JsObject)
+                f-len $ js-cast listLen $ Fn JsObject (-> Number)
+                f-at $ js-cast getStrAt $ Fn JsObject Number (-> String)
+                arr $ f-list obj k
+              -> (range (f-len arr)) $ map $ fn (i) (f-at arr i)
+          :schema $ quote $ Fn JsObject String (-> (List String)) (:features :js-ffi)
         'l-list-get $ %{} 'CodeEntry
           :code $ quote $ defn l-list-get (obj k)
             let
-                f $ js-cast getList $ Fn JsObject String (-> JsObject)
-              decode-map-as (to-calcit-data (f obj k)) (List (List JsObject))
-          :schema $ quote $ Fn JsObject String (-> (List (List JsObject))) (:features :js-ffi) (:open :decode)
+                f-list $ js-cast getList $ Fn JsObject String (-> JsObject)
+                f-len $ js-cast listLen $ Fn JsObject (-> Number)
+                f-at $ js-cast getAt $ Fn JsObject Number (-> JsObject)
+                outer $ f-list obj k
+              -> (range (f-len outer)) $ map $ fn (i)
+                let
+                    inner $ f-at outer i
+                  -> (range (f-len inner)) $ map $ fn (j) (f-at inner j)
+          :schema $ quote $ Fn JsObject String (-> (List (List JsObject))) (:features :js-ffi)
         'l-rows-get $ %{} 'CodeEntry
           :code $ quote $ defn l-rows-get (obj k)
             let
-                f $ js-cast getList $ Fn JsObject String (-> JsObject)
-              decode-map-as (to-calcit-data (f obj k)) (List (List (List JsObject)))
-          :schema $ quote $ Fn JsObject String (-> (List (List (List JsObject)))) (:features :js-ffi) (:open :decode)
+                f-list $ js-cast getList $ Fn JsObject String (-> JsObject)
+                f-len $ js-cast listLen $ Fn JsObject (-> Number)
+                f-at $ js-cast getAt $ Fn JsObject Number (-> JsObject)
+                rows $ f-list obj k
+              -> (range (f-len rows)) $ map $ fn (r)
+                let
+                    row $ f-at rows r
+                  -> (range (f-len row)) $ map $ fn (c)
+                    let
+                        cell $ f-at row c
+                      -> (range (f-len cell)) $ map $ fn (k2) (f-at cell k2)
+          :schema $ quote $ Fn JsObject String (-> (List (List (List JsObject)))) (:features :js-ffi)
         'n-fixed $ %{} 'CodeEntry
           :code $ quote $ defn n-fixed (n d)
             let
@@ -109,6 +130,10 @@
                 f $ js-cast strTrim $ Fn String (-> String)
               f s
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
+        'raw-event $ %{} 'CodeEntry
+          :code $ quote $ defn raw-event (e)
+            js-cast (respo.core/&event-field e :event) JsObject
+          :schema $ quote $ Fn Dynamic (-> JsObject) (:features :js-ffi) (:open :decode)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
             let
@@ -117,7 +142,7 @@
           :schema $ quote $ Fn JsObject (-> Bool) (:features :js-ffi)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.data $ :require
-          |../src/sidechat-controller.ts :refer $ getStr getNum getBool hasVal getObj getList strTrim strSlice numFixed numRound clampPct isSameTarget preventDef
+          |../src/sidechat-controller.ts :refer $ getStr getNum getBool hasVal getObj getList listLen getAt getStrAt strTrim strSlice numFixed numRound clampPct isSameTarget preventDef
     'app.dom $ %{} 'FileEntry
       :defs $ {}
         'article-el $ %{} 'CodeEntry
@@ -665,7 +690,7 @@
               div
                 {} (:class-name |overlay)
                   :on-click $ fn (e d!)
-                    when (same-target? (:event e))
+                    when (same-target? (raw-event e))
                       .!closeSettings controller
                   :on-keydown $ fn (e d!)
                     when (= |Escape (:key (keyboard-info e)))
@@ -673,7 +698,7 @@
                 form-el
                   {}
                     :on-submit $ fn (e d!)
-                      prevent-def! (:event e)
+                      prevent-def! (raw-event e)
                       .!saveSettings controller
                   header-el ({})
                     b-el ({}) (<> |模型设置)
@@ -738,7 +763,7 @@
         quote $ ns app.comp.settings $ :require
           respo.core :refer $ defcomp div p code button input <> event-value keyboard-info
           app.dom :refer $ form-el header-el b-el label-el small-el
-          app.data :refer $ s-get same-target? prevent-def!
+          app.data :refer $ s-get same-target? prevent-def! raw-event
           app.comp.icons :refer $ icon-x icon-check
           app.comp.ui :refer $ comp-tag
           |../src/sidechat-controller.ts :refer $ controller
@@ -757,7 +782,7 @@
               div
                 {} (:class-name |overlay)
                   :on-click $ fn (e d!)
-                    when (same-target? (:event e))
+                    when (same-target? (raw-event e))
                       .!closeHistory controller
                   :on-keydown $ fn (e d!)
                     when (= |Escape (:key (keyboard-info e)))
@@ -765,7 +790,7 @@
                 form-el
                   {} (:class-name |history) (:role |dialog) (:aria-label |历史会话)
                     :on-submit $ fn (e d!)
-                      prevent-def! (:event e)
+                      prevent-def! (raw-event e)
                       .!submitRenameHistory controller
                   header-el ({})
                     b-el ({}) (<> |历史会话)
@@ -847,7 +872,7 @@
         quote $ ns app.comp.history $ :require
           respo.core :refer $ defcomp div span p button input <> event-value keyboard-info create-list-element
           app.dom :refer $ form-el header-el b-el small-el
-          app.data :refer $ s-get n-get b-get l-get s-trim s-slice same-target? prevent-def!
+          app.data :refer $ s-get n-get b-get l-get s-trim s-slice same-target? prevent-def! raw-event
           app.comp.icons :refer $ icon-plus icon-x icon-check icon-pencil icon-trash
           |../src/sidechat-controller.ts :refer $ controller
     'app.comp.cache $ %{} 'FileEntry
@@ -859,14 +884,14 @@
               div
                 {} (:class-name |overlay)
                   :on-click $ fn (e d!)
-                    when (same-target? (:event e))
+                    when (same-target? (raw-event e))
                       .!closeCache controller
                   :on-keydown $ fn (e d!)
                     when (= |Escape (:key (keyboard-info e)))
                       .!closeCache controller
                 form-el
                   {} (:class-name "|history cacheDialog") (:role |dialog) (:aria-label |本地文档缓存)
-                    :on-submit $ fn (e d!) (prevent-def! (:event e))
+                    :on-submit $ fn (e d!) (prevent-def! (raw-event e))
                   header-el ({})
                     b-el ({}) (<> |本地文档缓存)
                     button
@@ -913,7 +938,7 @@
         quote $ ns app.comp.cache $ :require
           respo.core :refer $ defcomp div p pre button <> keyboard-info create-list-element
           app.dom :refer $ form-el header-el b-el small-el details-el summary-el
-          app.data :refer $ s-get n-get b-get l-get same-target? prevent-def!
+          app.data :refer $ s-get n-get b-get l-get same-target? prevent-def! raw-event
           app.comp.icons :refer $ icon-x
           |../src/sidechat-controller.ts :refer $ controller
     'app.comp.container $ %{} 'FileEntry
@@ -987,7 +1012,7 @@
                     div ({} (:style ({} (:display :flex) (:flex 1) (:flex-direction :column) (:min-height 0))))
                       main-el
                         {} (:class-name |transcript)
-                          :on-scroll $ fn (e d!) (.!onTranscriptScroll controller (:event e))
+                          :on-scroll $ fn (e d!) (.!onTranscriptScroll controller (raw-event e))
                         div ({} (:class-name |transcriptContent))
                           if dest-changed?
                             Some $ comp-alert |warning |此会话绑定了其他自定义地址或模型 |请恢复原配置，或新建会话后继续。
@@ -1106,7 +1131,7 @@
                           :title "|在开头按 ↑ 回看提问，↓ 返回草稿"
                           :on-click $ fn (e d!) (.!resetRecall controller)
                           :on-input $ fn (e d!) (.!setDraft controller (event-value e))
-                          :on-keydown $ fn (e d!) (.!handleComposerKeyDown controller (:event e))
+                          :on-keydown $ fn (e d!) (.!handleComposerKeyDown controller (raw-event e))
                         if (b-get snap |showHint)
                           Some $ small-el ({} (:role |status) (:class-name |autoHint))
                             <> $ str |本页工具将自动执行，结果会发送至 provider-label |。
@@ -1158,7 +1183,7 @@
         quote $ ns app.comp.container $ :require
           respo.core :refer $ defcomp div span p h1 img pre button textarea select option <> event-value create-list-element
           app.dom :refer $ header-el footer-el main-el nav-el article-el section-el small-el b-el em-el i-el br-el
-          app.data :refer $ s-get n-get b-get has-val? o-get l-get s-trim
+          app.data :refer $ s-get n-get b-get has-val? o-get l-get s-trim raw-event
           app.comp.icons :refer $ icon-messages icon-blocks icon-history icon-plus icon-settings icon-globe icon-key-round icon-arrow-up-right icon-plug-zap icon-audio-lines icon-arrow-up icon-chevron-down icon-database icon-square
           app.comp.ui :refer $ comp-tag comp-alert
           app.comp.answer :refer $ comp-answer
