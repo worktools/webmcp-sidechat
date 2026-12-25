@@ -1008,7 +1008,8 @@
                     span ({} (:class-name |site-host)) (<> (s-get snap |pageHost))
                     comp-tag (s-get snap |statusText) connected? true
                   if debug?
-                    comp-debug-panel snap
+                    div ({} (:style ({} (:display :contents))))
+                      comp-debug-panel snap
                     div ({} (:style ({} (:display :flex) (:flex 1) (:flex-direction :column) (:min-height 0))))
                       main-el
                         {} (:class-name |transcript)
@@ -1196,8 +1197,8 @@
     'app.main $ %{} 'FileEntry
       :defs $ {}
         '*snapshot $ %{} 'CodeEntry
-          :code $ quote $ defref *snapshot (js-object)
-          :schema $ quote $ Ref JsObject
+          :code $ quote $ defref *snapshot None
+          :schema $ quote $ Ref (Option JsObject)
         '*store $ %{} 'CodeEntry
           :code $ quote $ defref *store (app.types/Store :tick 0)
           :schema $ quote $ Ref app.types/Store
@@ -1211,7 +1212,7 @@
           :code $ quote $ defn main! ()
             .!subscribe controller $ fn (snap)
               fn-type $ Fn JsObject (-> Unit) (:features :io :state)
-              reset! *snapshot snap
+              reset! *snapshot (Some snap)
               render-app!
             , &unit
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -1227,9 +1228,12 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
-            render-with! (mount-target)
-              fn () $ comp-container @*snapshot
-              , dispatch!
+            match @*snapshot
+              (:some snap)
+                render-with! (mount-target)
+                  fn () $ comp-container snap
+                  , dispatch!
+              (:none) &unit
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.main $ :require
