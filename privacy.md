@@ -1,7 +1,69 @@
-# 隐私政策 / Privacy Policy — Sidechat · WebMCP
+# Privacy Policy / 隐私政策 — Sidechat · WebMCP
 
-**最后更新日期 / Last Updated:** 2026-12-27
+**Last Updated / 最后更新日期:** 2026-12-27
 
+---
+
+## English Version
+
+### 1. Overview
+
+**Sidechat · WebMCP** is an open-source Chrome Side Panel extension (Manifest V3) that lets you chat with AI models you configure and inspect or invoke WebMCP tools exposed by the current web page.
+
+This extension does not operate developer backend servers or collect analytics or telemetry. When you submit a message, your messages and relevant context, which may include personal information, are sent to the AI provider you configure as described below. When you invoke a WebMCP tool, its arguments are provided to that page's tool.
+
+### 2. Data Storage (Local Only)
+
+All data persisted by the extension is stored strictly on your local device and is **never synced** to the cloud (`chrome.storage.sync` is not used):
+
+1. **Settings & Credentials (`chrome.storage.local`)**
+   - Stored data: Selected model provider (`official` DeepSeek or `custom`), per-provider API keys, custom Base URL and model ID, and WebMCP tool permission mode (`auto` / `ask` / `off`).
+   - Access scope: Restricted to `TRUSTED_CONTEXTS` via `chrome.storage.local.setAccessLevel`. Stored locally in plaintext without additional encryption.
+   - Removal: Save an empty API Key in Model Settings to remove the stored key.
+
+2. **Chat History & Drafts (IndexedDB `sidechat-history`)**
+   - Stored data: Session metadata (ID, title, provider, timestamp), visible chat messages (user prompts, assistant responses, notices, and brief tool call previews), and unsent input drafts.
+   - Not persisted: Raw tool arguments, full tool outputs, hidden model reasoning (`reasoning_content`), per-call approval states, and runtime usage metrics are **never** written to IndexedDB.
+
+3. **In-Memory Only (Ephemeral)**
+   - Full protocol turn history, the Local Document Cache for oversized tool outputs (up to 8 entries / 2M characters, expiring after 20 minutes), and manual WebMCP debug logs (up to 20 entries) exist only in side panel memory and are cleared when switching pages/sessions, closing the side panel, or clicking clear.
+
+### 3. Permissions Used
+
+| Permission | Purpose |
+| --- | --- |
+| `sidePanel` | Renders the chat and WebMCP debugging interface in Chrome's side panel. |
+| `storage` | Saves model settings, API keys, and tool permission preferences locally in `chrome.storage.local`. |
+| `tabs` | Reads the active tab's hostname and listens for tab switches/updates to refresh the active page's WebMCP tool list. |
+| `scripting` | Injects a minimal isolated-world script into the active HTTP/HTTPS tab's main document solely to discover WebMCP tool definitions (`document.modelContext` / `navigator.modelContext` / `navigator.modelContextTesting`) and execute user-triggered or authorized tool calls. It does **not** read general page content, cookies, form inputs, or cross-iframe content. |
+| `http://*/*`, `https://*/*` | Enables WebMCP tool discovery/execution on standard HTTP/HTTPS pages you visit and allows direct requests to your configured AI model API endpoints. |
+
+### 4. Data Transmission to Third-Party AI Providers
+
+Only when you actively submit a message does the extension send requests directly from your browser to your chosen AI model endpoint (with `credentials: "omit"`, sending no browser cookies):
+
+- **Built-in provider**: DeepSeek official API (`https://api.deepseek.com/chat/completions`).
+- **Custom provider**: Any OpenAI Chat Completions-compatible endpoint you configure (HTTPS required for remote hosts; HTTP allowed only for `localhost`, `127.0.0.1`, or `[::1]`).
+
+Request payloads may include:
+- Your API Key (in the `Authorization: Bearer` header);
+- Your messages and recent session context/excerpts;
+- Side panel viewport dimensions (CSS pixels, for responsive layout hints);
+- When WebMCP tools are enabled: up to 64 WebMCP tool definitions from the active page, cached document index metadata, and results of tools invoked during the conversation (trimmed or sliced).
+- When WebMCP tools are disabled (`off`): only text Q&A and early excerpts are sent.
+- Manual tool executions in the WebMCP debug tab are **never** automatically sent to any AI model.
+
+Your data sent to an AI provider is governed by that provider's own privacy policy.
+
+### 5. User Control & Data Deletion
+
+- **Tool execution control**: Switch between "Ask every time", "Auto-allow", or "Off" at any time.
+- **Delete conversations**: Remove individual chats from the History panel.
+- **Delete all local data**: Clear extension site data or uninstall the extension in Chrome to permanently delete all locally stored settings, API keys, and IndexedDB history.
+
+### 6. Updates & Contact
+
+This Privacy Policy will be updated if the extension's data handling changes. For questions or feedback, please open an issue in the project repository.
 ---
 
 ## 中文版
@@ -10,7 +72,7 @@
 
 **Sidechat · WebMCP** 是一款开源的 Chrome 浏览器侧栏扩展（Manifest V3），用于在侧栏中与您自行配置的 AI 模型对话，并发现和调试当前网页提供的 WebMCP 工具。
 
-本扩展**不运营任何开发者后端服务器**，**不收集、不追踪、不上传、不出售**任何个人身份信息、浏览历史或使用遥测数据。
+本扩展不运营开发者后端服务器，也不收集分析或遥测数据。您提交消息时，消息和相关上下文（可能包含个人信息）会按下文所述发送至您配置的 AI 服务商。您调用 WebMCP 工具时，调用参数会提供给该网页的工具。
 
 ### 2. 数据收集与本地存储
 
@@ -67,63 +129,3 @@
 
 ---
 
-## English Version
-
-### 1. Overview
-
-**Sidechat · WebMCP** is an open-source Chrome Side Panel extension (Manifest V3) that lets you chat with AI models you configure and inspect or invoke WebMCP tools exposed by the current web page.
-
-This extension **does not operate any developer backend servers**, and **does not collect, track, transmit, or sell** any personally identifiable information, browsing history, or analytics/telemetry data.
-
-### 2. Data Storage (Local Only)
-
-All data persisted by the extension is stored strictly on your local device and is **never synced** to the cloud (`chrome.storage.sync` is not used):
-
-1. **Settings & Credentials (`chrome.storage.local`)**
-   - Stored data: Selected model provider (`official` DeepSeek or `custom`), per-provider API keys, custom Base URL and model ID, and WebMCP tool permission mode (`auto` / `ask` / `off`).
-   - Access scope: Restricted to `TRUSTED_CONTEXTS` via `chrome.storage.local.setAccessLevel`. Stored locally in plaintext without additional encryption.
-   - Removal: Save an empty API Key in Model Settings to remove the stored key.
-
-2. **Chat History & Drafts (IndexedDB `sidechat-history`)**
-   - Stored data: Session metadata (ID, title, provider, timestamp), visible chat messages (user prompts, assistant responses, notices, and brief tool call previews), and unsent input drafts.
-   - Not persisted: Raw tool arguments, full tool outputs, hidden model reasoning (`reasoning_content`), per-call approval states, and runtime usage metrics are **never** written to IndexedDB.
-
-3. **In-Memory Only (Ephemeral)**
-   - Full protocol turn history, the Local Document Cache for oversized tool outputs (up to 8 entries / 2M characters, expiring after 20 minutes), and manual WebMCP debug logs (up to 20 entries) exist only in side panel memory and are cleared when switching pages/sessions, closing the side panel, or clicking clear.
-
-### 3. Permissions Used
-
-| Permission | Purpose |
-| --- | --- |
-| `sidePanel` | Renders the chat and WebMCP debugging interface in Chrome's side panel. |
-| `storage` | Saves model settings, API keys, and tool permission preferences locally in `chrome.storage.local`. |
-| `tabs` | Reads the active tab's hostname and listens for tab switches/updates to refresh the active page's WebMCP tool list. |
-| `scripting` | Injects a minimal isolated-world script into the active HTTP/HTTPS tab's main document solely to discover WebMCP tool definitions (`document.modelContext` / `navigator.modelContext` / `navigator.modelContextTesting`) and execute user-triggered or authorized tool calls. It does **not** read general page content, cookies, form inputs, or cross-iframe content. |
-| `http://*/*`, `https://*/*` | Enables WebMCP tool discovery/execution on standard HTTP/HTTPS pages you visit and allows direct requests to your configured AI model API endpoints. |
-
-### 4. Data Transmission to Third-Party AI Providers
-
-Only when you actively submit a message does the extension send requests directly from your browser to your chosen AI model endpoint (with `credentials: "omit"`, sending no browser cookies):
-
-- **Built-in provider**: DeepSeek official API (`https://api.deepseek.com/chat/completions`).
-- **Custom provider**: Any OpenAI Chat Completions-compatible endpoint you configure (HTTPS required for remote hosts; HTTP allowed only for `localhost`, `127.0.0.1`, or `[::1]`).
-
-Request payloads may include:
-- Your API Key (in the `Authorization: Bearer` header);
-- Your messages and recent session context/excerpts;
-- Side panel viewport dimensions (CSS pixels, for responsive layout hints);
-- When WebMCP tools are enabled: up to 64 WebMCP tool definitions from the active page, cached document index metadata, and results of tools invoked during the conversation (trimmed or sliced).
-- When WebMCP tools are disabled (`off`): only text Q&A and early excerpts are sent.
-- Manual tool executions in the WebMCP debug tab are **never** automatically sent to any AI model.
-
-Your data sent to an AI provider is governed by that provider's own privacy policy.
-
-### 5. User Control & Data Deletion
-
-- **Tool execution control**: Switch between "Ask every time", "Auto-allow", or "Off" at any time.
-- **Delete conversations**: Remove individual chats from the History panel.
-- **Delete all local data**: Clear extension site data or uninstall the extension in Chrome to permanently delete all locally stored settings, API keys, and IndexedDB history.
-
-### 6. Updates & Contact
-
-This Privacy Policy will be updated if the extension's data handling changes. For questions or feedback, please open an issue in the project repository.
