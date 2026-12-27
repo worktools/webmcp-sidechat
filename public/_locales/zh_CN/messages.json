@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Sidechat · WebMCP"
+  },
+  "extDescription": {
+    "message": "在侧栏与 DeepSeek 或自定义模型对话，发现和调试当前网页的 WebMCP 工具。"
+  },
+  "actionTitle": {
+    "message": "打开 Sidechat"
+  }
+}

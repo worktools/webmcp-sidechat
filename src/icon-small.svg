@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+<defs>
+<linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff9381"/><stop offset="1" stop-color="#ff373f"/></linearGradient>
+<linearGradient id="green" x2="0" y2="1"><stop stop-color="#66ebaf"/><stop offset="1" stop-color="#02b97a"/></linearGradient>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffe265"/><stop offset="1" stop-color="#ffae00"/></linearGradient>
+<linearGradient id="blue" x2="0" y2="1"><stop stop-color="#69c6ff"/><stop offset="1" stop-color="#2769ff"/></linearGradient>
+</defs>
+<path fill="#245BED" d="M3 47L47 72Q50 74 53 72L97 47V60Q97 63 93 65L53 88Q50 90 47 88L35 81L18 93V71L7 65Q3 63 3 60Z"/>
+<g transform="translate(50 19) scale(0.88 0.8666666666666667)">
+<path fill="#2769ff" d="M-23-2-2-14Q0-15.2 2-14L23-2Q27 0 23 2L2 14Q0 15.2-2 14L-23 2Q-27 0-23-2Z"/>
+</g>
+<g transform="translate(24 35) scale(0.88 0.8666666666666667)">
+<path fill="#ff373f" d="M-23-2-2-14Q0-15.2 2-14L23-2Q27 0 23 2L2 14Q0 15.2-2 14L-23 2Q-27 0-23-2Z"/>
+</g>
+<g transform="translate(76 35) scale(0.88 0.8666666666666667)">
+<path fill="#02b97a" d="M-23-2-2-14Q0-15.2 2-14L23-2Q27 0 23 2L2 14Q0 15.2-2 14L-23 2Q-27 0-23-2Z"/>
+</g>
+<g transform="translate(50 51) scale(0.88 0.8666666666666667)">
+<path fill="#ffae00" d="M-23-2-2-14Q0-15.2 2-14L23-2Q27 0 23 2L2 14Q0 15.2-2 14L-23 2Q-27 0-23-2Z"/>
+</g>
+</svg>

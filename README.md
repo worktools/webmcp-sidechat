@@ -1,55 +1,74 @@
-# Calcit Workflow
+# Sidechat · WebMCP
 
-Calcit **0.66.0** 的原生与 JavaScript 测试模板。
+Chrome MV3 侧栏，使用 Calcit (Respo) 构建全部界面组件，并配套 TypeScript Agent Runtime 与 WebMCP 调试能力。
 
-在 <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=calcit-lang/calcit-workflow" target="_blank" rel="noopener noreferrer">Calcit Viewer</a> 中在线浏览 `calcit.cirru` 源码（基于本模板创建新仓库时，请将 `?repo=<owner>/<repo>` 替换为自己的仓库）。
+## 加载
 
-## 对使用者的影响
+1. 打开 `chrome://extensions`，启用开发者模式，点击「加载已解压的扩展程序」，选择本项目的 `dist` 目录。更新构建后在扩展管理页点重新加载。
+2. 访问普通 HTTPS 网页，点扩展图标打开侧栏。点击「配置模型」，推荐选择 DeepSeek 官方 Flash（新安装默认），输入 API Key（不含 Bearer）并保存。调试 WebMCP 无需 Token。
+3. 进入 [WebMCP 示例](https://github.com/GoogleChromeLabs/webmcp-tools#demos)，打开一个演示站点。如果提示接口不可用，请在 `chrome://flags` 搜索 `WebMCP for testing`，启用并重启 Chrome。不同版本的实验接口可能不同，推荐使用提供 `document.modelContext.getTools` 和 `executeTool` 的 Chrome。
+4. 在 WebMCP 页签展开工具，查看 Schema，修改 JSON 后点击「在页面执行」。这会真实操作页面。调用记录保留最近 20 条。对话中可询问「介绍当前页面可用的工具」，再给出具体任务，默认核对参数和目标页面后允许单次执行。
 
-CLI 与 `@calcit/procs` 配对升级到 0.66.0，需重新安装依赖并生成 JS。
-标准库依赖使用 `calcit.std` 0.2.79。原生 dylib 按运行平台构建，标准库的原生回归由 Linux CI 验证。
-不使用 main、hash 或 alpha 模块版本，不发布模板新版本，也不部署应用。
+## 模型设置
 
-本次 Snapshot、八个业务定义的 schema、原加法测试和定时器逻辑不变。
-逐项检查已有函数合同，业务参数仅 String、返回 Unit；app.main / app.test 的 schema/code Dynamic 与未解析类型槽均为 0，不引入无业务用途的 union。
-`app.` 前缀的 schema/code Dynamic 与未解析类型槽扫描当前均为 0。
-既有类型语法已迁移；本轮 Snapshot 字节完全相同，保留原严格检查，不新增改写规则或验证脚本。
-保留一小时安装年龄门禁，无单包例外。
-该门禁适用于新解析的版本；`yarn install --immutable` 可复用 lockfile 的已有解析，不会逐次重新核对包发布时间。
+- 默认提供 DeepSeek 官方直连接口（`https://api.deepseek.com/chat/completions`，`deepseek-v4-flash`）。
+- 在模型设置选择「自定义」，填入服务商提供的 Base URL、模型 ID 和 API Key。例如 Base URL 可填 `https://api.example.com/v1`，扩展会补上 `/chat/completions`。也可以直接填完整接口地址。远端地址使用 HTTPS，本机回环地址支持 HTTP。
+- 自定义服务需兼容 OpenAI Chat Completions。WebMCP 自动调用还要求模型和服务端支持工具调用。更换自定义地址或模型 ID 会开启新会话，旧会话可在原配置下续聊。API Key 按服务独立存储在本机。
 
-## 使用
+## 消息与输入
+
+- 输入框为空或光标在文本起始位置时，按 ↑ 调出本会话的上一条提问，继续按 ↑ 浏览更早的消息。按 ↓ 回到较新的消息和原草稿。输入法组词、选区或带修饰键的方向键保持原行为。
+- GFM 支持表格、任务列表、删除线与自动链接。宽表格在侧栏内独立滚动。外部图片仅显示替代文字。
+- Markdown 段落之间可插入小写 `lego` 围栏代码块，由 Calcit/Respo 原生组件渲染。内容为一个 JSON 对象或最多 5 个组件的数组。支持 `Statistic`、`MetricGrid`、`Progress`、`Alert`、`Steps` 和 `Descriptions`。旧的数字卡片格式保持兼容，校验失败则显示代码。示例如下：
+
+```lego
+[{"type":"MetricGrid","props":{"items":[{"label":"完成","value":3},{"label":"总计","value":5}]}},{"type":"Progress","props":{"percent":60}}]
+```
+
+## 会话管理
+
+- 长会话每页显示 40 条消息，点击顶部「查看更早的消息」翻页。上滑阅读时暂停跟随，点「回到最新」恢复。历史列表每批展示 30 个会话，搜索覆盖全部标题。
+- 首次打开旧会话时，本地数据库会自动把整段记录拆成单条消息。以后按需读取和追加。重新打开会话或更换网页时，取最近 120 条可见记录中的完整问答恢复模型上下文。更早的消息可继续翻阅。连续对话超过 80 轮时，将较早的内容压缩成摘录，保留最近 48 轮，并沿用 Token 预算限制。
+- 点击顶部的时钟图标打开历史会话，按最近使用排序。可搜索标题、重命名、切换或确认删除。标题默认取第一条提问。点击加号开启新会话，空白会话不会占用历史列表。
+- 切换标签或刷新网页时继续显示同一会话和草稿。页面工具会重新探测，保留已选的工具权限，调试记录重置。绑定页面工具的未完成请求会停止，已发出的网页操作无法撤回。未携带工具的请求可继续。
+- 关闭再打开侧栏时自动恢复上次会话。切换会话会停止当前请求。恢复会话后沿用原模型服务，切换模型服务则开启新会话。原会话仍可从历史打开。
+- 聊天气泡、会话信息和输入框草稿保存在扩展本机 IndexedDB 中，不同步、不额外加密。原始工具参数、完整工具结果、隐藏推理、授权状态和运行统计不写入历史库。聊天中显示的简短工具结果跟随对话保存。
+
+## 输入框的 WebMCP 权限
+
+- 每次确认会在模型调用前显示参数。等待时选择「自动允许」会同时放行本次调用。
+- 自动允许为默认模式。选择自动允许时会短暂显示说明，之后保留橙色权限选择器，悬停可再次查看。自动允许会直接执行当前页面的工具，包括可能修改数据的操作，并向所选模型发送结果。仅在可信页面使用。手动选择的权限会保存在本机。
+- 关闭工具会停止当前任务，后续提问不再发送工具定义。已执行的操作无法撤销。手动调试仍可用。
+
+## 数据与范围
+
+- 侧栏通过 `scripting` 读取活动标签主文档的工具列表，自动检测需要 HTTP/HTTPS 站点权限。切换标签或文档会保留对话，页面刷新和工具注册变更会触发重新检测或在约 2.5 秒内更新。不读取正文，不支持跨 iframe、跨文档表单结果或 Chrome 受限页面。
+- Token 分服务保存在 `chrome.storage.local`，本机明文存储，不同步。留空保存可清除。DeepSeek 官方通过 `https://api.deepseek.com/chat/completions` 请求 `deepseek-v4-flash`，[官方](https://api-docs.deepseek.com/)将该兼容名称路由到当前 Flash 服务。
+- 启用工具时发送按名称排序的前 64 个定义和会话内保留的完整协议轮次，包括工具参数、结果与服务返回的 `reasoning_content`。协议历史仅保存在侧栏内存中。关闭工具后只发送问答和早期摘录，回答可能仍包含之前工具提供的信息。新对话使用独立上下文。手动调试结果不自动发给模型。
+- 生成卡片只读取校验后的静态数据，由 Calcit 组件直接渲染，不向模型开放事件、动作和数据源。
+
+## Agent Runtime
+
+- 默认流式请求。网关明确拒绝流式参数时尝试普通 JSON，成功后当前会话沿用该模式。每次模型请求超时 120 秒，429、502、503、504 最多退避重试两次。流中断不会重放工具。中断或失败的任务不写入协议历史，网页上已发生的操作可能仍有效。
+- 每次任务的工具调用兜底上限为 60 轮、100 次。优先检测重复调用。自动允许时仅对连续标注 `readOnlyHint` 的工具并发（上限 3），按请求顺序回填结果。只读标记由网页声明，请仅在可信页面开启自动允许。单个工具等待 30 秒，停止等待无法撤销页面操作。写入或未知类型的工具在同一任务中会拦截相同参数的重复调用。已标记只读的工具在相同参数多次返回相同结果时会停止。
+- 以本地字符估算控制每次输入，默认 96,000 Token。接近上限时按整轮压缩，尽量降至 65%，保留早期问答摘录和最近完整轮次。每次模型回复的工具结果合计最多约 6,000 Token，单个工具最多约 3,200，名称匹配搜索或列表的工具最多约 1,600。过长的工具结果优先保存在当前侧栏内存。模型收到短预览及文档 ID，可以分段读取或按关键词搜索。无法缓存时返回裁剪预览。输入框下方的「本地文档缓存」可以查看片段和清空。缓存最多 8 份、合计 200 万字符，切换网页或会话时清理，文档 20 分钟后过期。单任务按已知用量或估算值在下次调用前检查 384,000 Token 软预算，不能作为计费上限。
+- 展开最新回复下方「本次任务」查看请求次数、重试、用量、耗时和压缩情况。
+
+## 开发
+
+使用 Node 22.12+、Yarn 4（镜像指向 `https://registry.yarnpkg.com`）以及 Calcit 0.78.0 / Caps 工具链：
 
 ```sh
 caps --strict --ci
-corepack yarn install --immutable
+corepack yarn install
 caps verify --toolchain
-calcit calcit.cirru
+yarn test:runtime
+yarn build
 ```
 
-默认入口注册原两秒定时器，使用标准库首选 `set-interval!`，回调及 reload 返回 Unit。
-持续编辑可运行 `calcit calcit.cirru -w`；使用有限时长的测试入口可运行：
+`yarn test:runtime` 可离线测试 Agent Runtime。`yarn test` 会运行运行时测试、重新构建并使用 Playwright 加载真实扩展。可用 `CHROME_BIN` 指向支持 WebMCP 的 Chrome for Testing 可执行文件。
 
-```sh
-calcit calcit.cirru --entry test
-calcit calcit.cirru --entry test js
-node main.mjs
-```
-
-默认原生入口需 std 的平台 dylib；JS 只验证独立测试入口，不将它当作默认定时器的 JS 验收。
-std 安装按精确依赖和 `--locked` 构建，不能隐式修改 Cargo lock。
-
-## 验证范围
-
-原 CI 保留 canonical、15 个全定义、完整 strict、独立 test 入口和全部八个业务定义检查，以及原 native/JS 加法测试。
-默认原生入口另运行五秒，确认打印原两秒定时器回调后终止测试进程；这不改变源码的定时行为。
-本项目没有附带定义测试，不把零匹配称作测试通过。
-
-本地已用 Caps 严格解析发布依赖并验证 0.66.0 工具链配对，不可变安装、上述类型/运行检查均通过。
-跨平台原生运行仍应在目标平台验收，最终 Linux 结果以本 PR CI 为准。
-
-源码只维护 `calcit.cirru` / `deps.cirru`，`js-out` 是忽略的生成目录。
-本模板没有浏览器部署产物，不添加 COS/CDN；前端模板参考 [respo-calcit-workflow](https://github.com/calcit-lang/respo-calcit-workflow)。
-CI 使用精确正式 Action tag，接受 tag 可移动的风险，不添加忽略检查配置。
+参考 [WebMCP Tools](https://github.com/GoogleChromeLabs/webmcp-tools) 和 [Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector)。
 
 ## License
 
