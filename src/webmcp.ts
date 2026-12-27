@@ -1,3 +1,5 @@
+import { getLocale, type Locale } from "./i18n.ts";
+
 export type Tool = {
   name: string;
   description: string;
@@ -24,19 +26,24 @@ export const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 export const errorText = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 export function parseInput(raw: string) {
+  const en = getLocale() === "en";
   let value;
   try {
     value = JSON.parse(raw);
   } catch {
-    throw Error("参数不是有效的 JSON");
+    throw Error(en ? "Arguments are not valid JSON" : "参数不是有效的 JSON");
   }
   if (!value || Array.isArray(value) || typeof value !== "object")
-    throw Error("参数必须是 JSON 对象");
+    throw Error(en ? "Arguments must be a JSON object" : "参数必须是 JSON 对象");
   return value;
 }
 
 // Executed in Chrome's isolated world. Never pass settings or chat messages here.
-async function bridge(call: { tool: Tool; args: object } | null) {
+async function bridge(
+  call: { tool: Tool; args: object } | null,
+  locale: Locale,
+) {
+  const en = locale === "en";
   try {
     const doc = (document as any).modelContext;
     const nav = navigator as any;
@@ -57,8 +64,9 @@ async function bridge(call: { tool: Tool; args: object } | null) {
       return {
         api,
         tools: [],
-        error:
-          "未检测到可用接口。请检查 Chrome 的 WebMCP for testing 开关并重启浏览器。",
+        error: en
+          ? "WebMCP API not detected. Enable 'WebMCP for testing' in chrome://flags and restart Chrome."
+          : "未检测到可用接口。请检查 Chrome 的 WebMCP for testing 开关并重启浏览器。",
       };
     const list: any[] = ctx.getTools
       ? await ctx.getTools()
@@ -91,7 +99,11 @@ async function bridge(call: { tool: Tool; args: object } | null) {
           : x,
       );
     if (i < 0 || canonical(tools[i]) !== canonical(call.tool))
-      throw Error("页面工具已变化，请重新确认");
+      throw Error(
+        en
+          ? "Page tool changed; please confirm again"
+          : "页面工具已变化，请重新确认",
+      );
     // Older implementations take a JSON string. Select before dispatch so
     // a state-changing tool never runs twice on a failed response.
     const major = Number(navigator.userAgent.match(/Chrome\/(\d+)/)?.[1]);
@@ -114,33 +126,49 @@ async function active() {
   return tab;
 }
 export async function inspect(): Promise<Page> {
+  const locale = getLocale();
+  const en = locale === "en";
   const tab = await active();
   const id = tab?.id ?? -1;
-  const base = { ...empty, host: "浏览器页面", tab: id };
+  const base = {
+    ...empty,
+    host: en ? "Browser page" : "浏览器页面",
+    tab: id,
+  };
   if (!tab?.url?.match(/^https?:/))
-    return { ...base, error: "请切换到普通 HTTP 或 HTTPS 网页。" };
+    return {
+      ...base,
+      error: en
+        ? "Switch to a standard HTTP or HTTPS webpage."
+        : "请切换到普通 HTTP 或 HTTPS 网页。",
+    };
   base.host = new URL(tab.url).host;
   try {
     const [item] = await chrome.scripting.executeScript({
       target: { tabId: id },
       func: bridge,
-      args: [null],
+      args: [null, locale],
     });
-    if (!item?.result || !item.documentId) throw Error("页面尚未就绪");
+    if (!item?.result || !item.documentId)
+      throw Error(en ? "Page not ready yet" : "页面尚未就绪");
     return { ...base, ...item.result, doc: item.documentId };
   } catch (e) {
     return { ...base, error: errorText(e) };
   }
 }
 export async function execute(page: Page, tool: Tool, args: object) {
+  const locale = getLocale();
+  const en = locale === "en";
   if (!page.doc || (await active())?.id !== page.tab)
-    throw Error("活动页面已变化");
+    throw Error(en ? "Active page changed" : "活动页面已变化");
   const [item] = await chrome.scripting.executeScript({
     target: { tabId: page.tab, documentIds: [page.doc] },
     func: bridge,
-    args: [{ tool, args }],
+    args: [{ tool, args }, locale],
   });
   if (!item?.result || item.result.error)
-    throw Error(item?.result?.error || "工具没有返回结果");
+    throw Error(
+      item?.result?.error || (en ? "Tool returned no result" : "工具没有返回结果"),
+    );
   return item.result.value ?? "null";
 }

@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Sidechat · WebMCP"
+  },
+  "extDescription": {
+    "message": "Chat with DeepSeek or custom AI models in the side panel, and discover or debug WebMCP tools on the current page."
+  },
+  "actionTitle": {
+    "message": "Open Sidechat"
+  }
+}

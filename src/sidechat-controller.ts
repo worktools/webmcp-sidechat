@@ -26,13 +26,22 @@ import {
 import { session, limit } from "./context";
 import { run, type Progress, type Provider, type Line } from "./agent";
 import {
-  labels,
+  providerLabel as getProviderLabel,
   resolveModel,
   normalizeBaseUrl,
   customDestination,
   type CustomModel,
 } from "./models";
 import { parseMarkdown, type BlockNode } from "./markdown";
+import {
+  getMessages,
+  resolveLocale,
+  sanitizeLocalePref,
+  setCurrentLocale,
+  type Locale,
+  type LocalePref,
+  type Messages,
+} from "./i18n";
 
 export type Config = Record<Provider, string> & {
   provider: Provider;
@@ -84,6 +93,9 @@ export type HistoryRowView = {
 
 export type AppSnapshot = {
   ready: boolean;
+  locale: Locale;
+  localePref: LocalePref;
+  t: Messages;
   storageError: string;
   debug: boolean;
   busy: boolean;
@@ -191,8 +203,8 @@ function newChatFor(config: Config): Chat {
   );
 }
 
-function formatUpdated(ts: number): string {
-  return new Date(ts).toLocaleString("zh-CN", {
+function formatUpdated(ts: number, locale: Locale): string {
+  return new Date(ts).toLocaleString(locale === "zh" ? "zh-CN" : "en-US", {
     month: "numeric",
     day: "numeric",
     hour: "2-digit",
@@ -203,6 +215,8 @@ function formatUpdated(ts: number): string {
 
 class SidechatController {
   private listener: ((snap: AppSnapshot) => void) | null = null;
+  private localePref: LocalePref = "auto";
+  private locale: Locale = resolveLocale("auto");
   private protocol = session();
   private current: ChatInfo = blank(initialConfig.provider);
   private ready = false;
@@ -266,7 +280,33 @@ class SidechatController {
   private scrollBoxEl: HTMLElement | null = null;
   private initialized = false;
 
+  private get t(): Messages {
+    return getMessages(this.locale);
+  }
+
+  private applyLocale(pref: LocalePref) {
+    this.localePref = pref;
+    this.locale = resolveLocale(pref);
+    setCurrentLocale(this.locale);
+  }
+
+  toggleLocale = () => {
+    const next: Locale = this.locale === "zh" ? "en" : "zh";
+    this.setLocalePref(next);
+  };
+
+  setLocalePref = (pref: string) => {
+    const clean = sanitizeLocalePref(pref);
+    this.applyLocale(clean);
+    void chrome.storage.local.set({ locale: clean }).catch(() => {});
+    if (this.page.error || !this.page.api) {
+      void this.refresh();
+    }
+    this.emit();
+  };
+
   subscribe(fn: (snap: AppSnapshot) => void) {
+    setCurrentLocale(this.locale);
     this.listener = fn;
     fn(this.snapshot());
     if (!this.initialized) {
@@ -312,7 +352,9 @@ class SidechatController {
       const stored = await chrome.storage.local.get({
         ...initialConfig,
         toolPermission: "auto",
+        locale: "auto",
       });
+      this.applyLocale(sanitizeLocalePref(stored.locale));
       const provider = sanitizeProvider(stored.provider);
       const rawCustom =
         stored.customModel && typeof stored.customModel === "object"
@@ -338,7 +380,7 @@ class SidechatController {
       this.triggerAutoHint();
       this.config = c;
       const chat = await loadChat().catch(() => {
-        this.storageError = "无法加载本地历史。";
+        this.storageError = this.t.errLoadHistory;
         return undefined;
       });
       if (chat) {
@@ -348,7 +390,7 @@ class SidechatController {
       this.ready = true;
       this.emit();
     } catch {
-      this.storageError = "初始化失败，请重新打开侧栏。";
+      this.storageError = this.t.errInitFailed;
       this.emit();
     }
 
@@ -363,6 +405,16 @@ class SidechatController {
     }, 60000);
     chrome.tabs.onActivated.addListener(onTabChange);
     chrome.tabs.onUpdated.addListener(onTabChange);
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
+      if (this.cacheOpen) {
+        this.closeCache();
+      } else if (this.historyOpen) {
+        this.closeHistory();
+      } else if (this.settingsOpen) {
+        this.closeSettings();
+      }
+    });
   }
 
   private triggerAutoHint() {
@@ -424,7 +476,7 @@ class SidechatController {
         }
       })
       .catch(() => {
-        this.storageError = "本地保存失败，请检查存储空间。";
+        this.storageError = this.t.errSaveLocal;
         this.emit();
       });
   }
@@ -483,11 +535,14 @@ class SidechatController {
     const id = ++this.refreshSequence;
     const next = await inspect().catch((e) => ({
       ...empty,
-      host: "无法检测",
+      host: this.t.hostDetectFailed,
       error: errorText(e),
     }));
     if (id !== this.refreshSequence) return;
-    this.stamp = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+    this.stamp = new Date().toLocaleTimeString(
+      this.locale === "zh" ? "zh-CN" : "en-US",
+      { hour12: false },
+    );
     const nextScope = next.tab + "-" + next.doc;
     const scopeChanged = nextScope !== this.scope;
     this.page = next;
@@ -500,7 +555,7 @@ class SidechatController {
         this.progress = undefined;
         this.lines = [
           ...this.lines,
-          { role: "notice", content: "页面已变化，已停止当前工具任务。" },
+          { role: "notice", content: this.t.errPageChangedStop },
         ];
         this.persistChat();
       }
@@ -553,7 +608,7 @@ class SidechatController {
       try {
         state.output = pretty(JSON.parse(data));
       } catch {
-        state.output = data || "（空结果）";
+        state.output = data || this.t.emptyResult;
       }
     } catch (e) {
       state.output = errorText(e);
@@ -585,10 +640,10 @@ class SidechatController {
     };
     try {
       const result = await execute(this.page, t, args);
-      log("完成", result);
+      log(this.t.debugLogDone, result);
       return result;
     } catch (e) {
-      log("失败", errorText(e));
+      log(this.t.debugLogFailed, errorText(e));
       throw e;
     }
   }
@@ -613,7 +668,9 @@ class SidechatController {
     if (
       e.key === "Enter" &&
       !e.shiftKey &&
-      !e.isComposing
+      !e.altKey &&
+      !e.isComposing &&
+      e.keyCode !== 229
     ) {
       e.preventDefault();
       await this.send(this.draft);
@@ -670,7 +727,7 @@ class SidechatController {
           h.before = from;
         }
       } catch {
-        this.storageError = "读取历史提问失败，请重试。";
+        this.storageError = this.t.errReadRecall;
         this.emit();
         return;
       } finally {
@@ -697,7 +754,7 @@ class SidechatController {
     void chrome.storage.local
       .set({ toolPermission: next })
       .catch(() => {
-        this.storageError = "无法保存工具权限设置。";
+        this.storageError = this.t.errSavePerm;
         this.emit();
       });
     if (next === "auto") {
@@ -708,7 +765,7 @@ class SidechatController {
       this.approval = undefined;
       this.setLines((old) => [
         ...old,
-        { role: "notice", content: "已关闭工具，当前任务已停止" },
+        { role: "notice", content: this.t.errToolsOffStop },
       ]);
       return;
     }
@@ -732,7 +789,7 @@ class SidechatController {
 
   send = async (text: string) => {
     if (this.isDestinationChanged()) {
-      this.storageError = "此会话使用其他自定义地址或模型。请恢复原配置，或新建会话后继续。";
+      this.storageError = this.t.errDestChanged;
       this.emit();
       return;
     }
@@ -791,7 +848,7 @@ class SidechatController {
         toolPreview: (name, res) => {
           const summary = res.slice(0, 1024).replace(/\s+/g, " ").trim();
           append(
-            "已调用 " +
+            this.t.toolCalledPrefix +
               name +
               (summary
                 ? " · " + summary.slice(0, 140) + (res.length > 140 ? "…" : "")
@@ -808,7 +865,7 @@ class SidechatController {
         },
         authorize: async (tool, args) => {
           ctrl.signal.throwIfAborted();
-          if (this.permission === "off") throw Error("工具已关闭");
+          if (this.permission === "off") throw Error(this.t.errToolsDisabled);
           if (this.permission === "ask") {
             const ok = await new Promise<boolean>((resolve) => {
               this.approval = { tool, args, resolve };
@@ -821,7 +878,7 @@ class SidechatController {
               this.approval = undefined;
               this.emit();
             }
-            if (!ok) throw Error("已取消工具调用");
+            if (!ok) throw Error(this.t.errToolCanceled);
           }
         },
         invoke: async (tool, args) => {
@@ -829,7 +886,7 @@ class SidechatController {
           try {
             return await this.callTool(tool, args);
           } catch (e) {
-            append(tool.name + " 调用失败");
+            append(tool.name + this.t.errToolCallFailedSuffix);
             return JSON.stringify({ error: errorText(e) });
           }
         },
@@ -895,7 +952,7 @@ class SidechatController {
         if (box) box.scrollTop = 0;
       });
     } catch {
-      this.storageError = "读取历史消息失败，请重试。";
+      this.storageError = this.t.errReadHistoryPage;
       this.emit();
     }
   };
@@ -1148,7 +1205,7 @@ class SidechatController {
       if (!chat) throw Error();
       this.activate(chat);
     } catch {
-      this.storageError = "无法恢复会话，请重新打开历史列表。";
+      this.storageError = this.t.errRestoreChat;
       this.historyOpen = false;
       this.emit();
     }
@@ -1198,12 +1255,15 @@ class SidechatController {
   };
 
   snapshot(): AppSnapshot {
+    const t = this.t;
     const connected = Boolean(this.page.api);
     const statusText = connected
       ? this.page.tools.length
-        ? "已连接 · " + this.page.tools.length + " 个工具"
-        : "已连接 · 暂无工具"
-      : "未连接";
+        ? t.statusConnectedToolsPrefix +
+          this.page.tools.length +
+          t.statusConnectedToolsSuffix
+        : t.statusConnectedNoTools
+      : t.statusDisconnected;
 
     const total = this.offset + this.lines.length;
     const start =
@@ -1234,7 +1294,7 @@ class SidechatController {
 
     const model =
       this.config.provider === "custom"
-        ? { name: this.config.customModel.model || "自定义模型" }
+        ? { name: this.config.customModel.model || t.providerCustomModelFallback }
         : resolveModel(this.config.provider);
 
     const settingsBuiltIn =
@@ -1252,10 +1312,11 @@ class SidechatController {
         const prov = sanitizeProvider(c.provider);
         return {
           id: c.id,
-          title: c.title || "未发送的草稿",
+          title: c.title || t.unsentDraft,
           provider: prov,
-          providerLabel: prov === "custom" ? "自定义" : "官方",
-          updatedLabel: formatUpdated(c.updated),
+          providerLabel:
+            prov === "custom" ? t.providerCustom : t.providerOfficialTag,
+          updatedLabel: formatUpdated(c.updated, this.locale),
           active: c.id === this.current.id,
         };
       });
@@ -1278,26 +1339,34 @@ class SidechatController {
       };
     });
 
+    const pageHost =
+      this.page.tab === -1 && this.page.host === empty.host
+        ? t.hostDetecting
+        : this.page.host;
+
     return {
       ready: this.ready,
+      locale: this.locale,
+      localePref: this.localePref,
+      t,
       storageError: this.storageError,
       debug: this.debug,
       busy: this.busy,
       manual: this.manual,
       connected,
       statusText,
-      pageHost: this.page.host,
+      pageHost,
       pageApi: this.page.api || "WebMCP",
       pageError: this.page.error || "",
       stamp: this.stamp,
-      tools: this.page.tools.map((t) => {
-        const key = this.getToolKey(t);
-        const st = this.ensureToolState(t);
+      tools: this.page.tools.map((tool) => {
+        const key = this.getToolKey(tool);
+        const st = this.ensureToolState(tool);
         return {
           key,
-          name: t.name,
-          description: t.description,
-          schemaPretty: pretty(t),
+          name: tool.name,
+          description: tool.description,
+          schemaPretty: pretty(tool),
           input: st.input,
           output: st.output,
           waiting: st.waiting,
@@ -1305,9 +1374,11 @@ class SidechatController {
       }),
       logs: this.logs,
       provider: this.config.provider,
-      providerLabel: labels[this.config.provider],
+      providerLabel: getProviderLabel(this.config.provider, this.locale),
       providerShortLabel:
-        this.config.provider === "custom" ? model.name : "官方 · Flash",
+        this.config.provider === "custom"
+          ? model.name
+          : t.providerOfficialShort,
       modelName: model.name,
       hasKey: Boolean(this.config[this.config.provider]),
       destinationChanged: this.isDestinationChanged(),
@@ -1321,7 +1392,7 @@ class SidechatController {
       pageSize,
       transcript,
       hasAnswer: rawTranscript.some((l) => l.role === "assistant"),
-      progressStatus: this.progress?.status || "正在处理…",
+      progressStatus: this.progress?.status || t.processing,
       stats: !this.past && this.progress ? this.progress.stats : null,
       limit,
       approval: this.approval

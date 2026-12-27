@@ -13,6 +13,7 @@ import {
   type Message,
 } from "./context.ts";
 import { resolveModel, type CustomModel, type Provider } from "./models.ts";
+import { getLocale } from "./i18n.ts";
 export type { Provider } from "./models.ts";
 export type Line = {
   role: "user" | "assistant" | "notice" | "tool";
@@ -45,7 +46,13 @@ async function bounded<T>(work: Promise<T>, signal: AbortSignal) {
   const stop = AbortSignal.any([signal, AbortSignal.timeout(30000)]);
   return new Promise<T>((resolve, reject) => {
     const abort = () =>
-      reject(Error("工具等待超时或已停止，网页操作可能仍在执行，请核实后再试"));
+      reject(
+        Error(
+          getLocale() === "en"
+            ? "Tool timed out or stopped. The page action may still be running; verify before retrying."
+            : "工具等待超时或已停止，网页操作可能仍在执行，请核实后再试",
+        ),
+      );
     stop.addEventListener("abort", abort, { once: true });
     work
       .then(resolve, reject)
@@ -58,6 +65,7 @@ const maxToolCalls = 100;
 
 export async function run(o: Options) {
   const { provider, signal } = o;
+  const en = getLocale() === "en";
   const model = resolveModel(provider, o.custom);
   const started = performance.now();
   const m = metrics();
@@ -99,7 +107,12 @@ export async function run(o: Options) {
     for (let round = 0; round <= maxToolRounds; round++) {
       signal.throwIfAborted();
       const remaining = taskLimit - charged;
-      if (remaining < 1024) throw Error("已达到当前任务的累计 Token 预算");
+      if (remaining < 1024)
+        throw Error(
+          en
+            ? "Reached cumulative token budget for this task"
+            : "已达到当前任务的累计 Token 预算",
+        );
       const viewport = o.viewport?.();
       const documentList = canReadDocuments
         ? o
@@ -132,7 +145,11 @@ export async function run(o: Options) {
         Math.min(limit, remaining),
       );
       if (charged + m.estimate > taskLimit)
-        throw Error("已达到当前任务的 Token 预算");
+        throw Error(
+          en
+            ? "Reached token budget for this task"
+            : "已达到当前任务的 Token 预算",
+        );
       const before = m.input + m.output,
         reports = m.reported;
       const reply = await complete(
@@ -151,7 +168,7 @@ export async function run(o: Options) {
           m.first ||= Math.max(1, Math.round(performance.now() - started));
           const now = performance.now();
           if (!lastUpdate || now - lastUpdate >= 80) {
-            publish("正在生成", s);
+            publish(en ? "Generating…" : "正在生成", s);
             lastUpdate = now;
           }
         },
@@ -163,7 +180,8 @@ export async function run(o: Options) {
           : m.estimate + estimate(reply);
       turn.push(reply);
       if (!reply.tool_calls?.length) {
-        if (!reply.content?.trim()) throw Error("模型没有返回文本");
+        if (!reply.content?.trim())
+          throw Error(en ? "Model returned no text" : "模型没有返回文本");
         state.turns.push(turn);
         Object.assign(o.session, state);
         return reply.content;
@@ -172,7 +190,11 @@ export async function run(o: Options) {
       const jobs = reply.tool_calls.map((call) => {
         const tool = byName.get(call.function.name);
         if (!call.id || ids.has(call.id) || !tool)
-          throw Error("无效的工具调用或重复 ID");
+          throw Error(
+            en
+              ? "Invalid tool call or duplicate ID"
+              : "无效的工具调用或重复 ID",
+          );
         ids.add(call.id);
         const args = parseInput(call.function.arguments);
         const key = canonical([call.function.name, args]);
@@ -180,7 +202,11 @@ export async function run(o: Options) {
           (tool.annotations as { readOnlyHint?: boolean })?.readOnlyHint ===
           true;
         if (!readonly) {
-          if (writes.has(key)) throw Error("已拦截重复调用 · " + tool.name);
+          if (writes.has(key))
+            throw Error(
+              (en ? "Blocked duplicate call · " : "已拦截重复调用 · ") +
+                tool.name,
+            );
           writes.add(key);
         }
         return { id: call.id, tool, args, readonly, key };
@@ -193,16 +219,33 @@ export async function run(o: Options) {
           )
         ) {
           throw Error(
-            "检测到工具循环 · " + job.tool.name + " 多次返回相同结果",
+            en
+              ? "Tool loop detected · " +
+                  job.tool.name +
+                  " returned identical results repeatedly"
+              : "检测到工具循环 · " + job.tool.name + " 多次返回相同结果",
           );
         }
       }
       for (const job of jobs) checkReadLoop(job);
       if (round === maxToolRounds)
-        throw Error("已达到 " + maxToolRounds + " 轮工具调用上限");
+        throw Error(
+          en
+            ? "Reached the " + maxToolRounds + "-round tool call limit"
+            : "已达到 " + maxToolRounds + " 轮工具调用上限",
+        );
       if (m.tools + jobs.length > maxToolCalls)
-        throw Error("已达到 " + maxToolCalls + " 次工具调用上限");
-      if (charged >= taskLimit) throw Error("已达到当前任务的累计 Token 预算");
+        throw Error(
+          en
+            ? "Reached the " + maxToolCalls + " tool call limit"
+            : "已达到 " + maxToolCalls + " 次工具调用上限",
+        );
+      if (charged >= taskLimit)
+        throw Error(
+          en
+            ? "Reached cumulative token budget for this task"
+            : "已达到当前任务的累计 Token 预算",
+        );
       const resultBudget = Math.min(3200, Math.floor(6000 / jobs.length));
       for (let i = 0; i < jobs.length;) {
         signal.throwIfAborted();
@@ -214,7 +257,11 @@ export async function run(o: Options) {
             !batch.some((j) => j.key === jobs[i].key)
           )
             batch.push(jobs[i++]);
-        publish("正在调用 " + batch.map((j) => j.tool.name).join("、"), "");
+        publish(
+          (en ? "Calling " : "正在调用 ") +
+            batch.map((j) => j.tool.name).join(en ? ", " : "、"),
+          "",
+        );
         const results = await Promise.all(
           batch.map(async (j) => {
             checkReadLoop(j);
@@ -258,7 +305,7 @@ export async function run(o: Options) {
         turn.push(...results);
       }
     }
-    throw Error("已达到工具轮次上限");
+    throw Error(en ? "Reached tool round limit" : "已达到工具轮次上限");
   } finally {
     publish("", "");
   }

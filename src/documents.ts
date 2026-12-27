@@ -1,3 +1,5 @@
+import { getLocale } from "./i18n.ts";
+
 const maxCharacters = 2_000_000;
 const lifetime = 20 * 60_000;
 const sliceSize = 2400;
@@ -69,8 +71,14 @@ export class DocumentCache {
   }
 
   read(args: { id?: unknown; offset?: unknown; query?: unknown }) {
+    const en = getLocale() === "en";
     const document = this.entries().find((entry) => entry.id === args.id);
-    if (!document) return { error: "本地文档已清理或不存在" };
+    if (!document)
+      return {
+        error: en
+          ? "Local document was cleared or does not exist"
+          : "本地文档已清理或不存在",
+      };
     const { text } = document;
     const offset = args.offset ?? 0;
     if (
@@ -78,14 +86,20 @@ export class DocumentCache {
       !Number.isSafeInteger(offset) ||
       offset < 0
     )
-      return { error: "offset 必须是非负整数" };
+      return {
+        error: en
+          ? "offset must be a non-negative integer"
+          : "offset 必须是非负整数",
+      };
     if (args.query !== undefined) {
       if (
         typeof args.query !== "string" ||
         !args.query.trim() ||
         args.query.length > 120
       )
-        return { error: "关键词须为 1–120 字符" };
+        return {
+          error: en ? "query must be 1–120 characters" : "关键词须为 1–120 字符",
+        };
       const matches = [];
       let next = Math.min(text.length, offset);
       while (matches.length < 5 && next < text.length) {

@@ -1,3 +1,5 @@
+import { getLocale } from "./i18n.ts";
+
 export type Call = {
   id: string;
   type: "function";
@@ -75,14 +77,21 @@ type Chunk = {
 function partial(content: string) {
   return (
     content +
-    "\n\n> 已达到模型输出长度上限，回复不完整。可发送「继续」接着生成。"
+    (getLocale() === "en"
+      ? '\n\n> Reached the model output length limit. The reply is incomplete. Send "continue" to keep generating.'
+      : "\n\n> 已达到模型输出长度上限，回复不完整。可发送「继续」接着生成。")
   );
 }
 function check(reason?: string) {
+  const en = getLocale() === "en";
   if (reason === "length")
-    throw Error("模型达到输出长度上限，请缩小问题范围或分段生成");
+    throw Error(
+      en
+        ? "Model reached output length limit. Narrow your prompt or generate in parts."
+        : "模型达到输出长度上限，请缩小问题范围或分段生成",
+    );
   if (reason && !["stop", "tool_calls"].includes(reason))
-    throw Error("模型输出未完成 · " + reason);
+    throw Error((en ? "Model output incomplete · " : "模型输出未完成 · ") + reason);
 }
 async function decode(
   res: Response,
@@ -93,7 +102,12 @@ async function decode(
     const data: Chunk = await res.json();
     record(m, data.usage);
     const choice = data.choices?.[0];
-    if (!choice?.message) throw Error("模型响应格式异常");
+    if (!choice?.message)
+      throw Error(
+        getLocale() === "en"
+          ? "Unexpected model response format"
+          : "模型响应格式异常",
+      );
     const { content, reasoning_content, tool_calls } = choice.message;
     if (
       choice.finish_reason === "length" &&
@@ -113,7 +127,10 @@ async function decode(
       tool_calls,
     };
   }
-  if (!res.body) throw Error("模型没有返回数据");
+  if (!res.body)
+    throw Error(
+      getLocale() === "en" ? "Model returned no data" : "模型没有返回数据",
+    );
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   const calls = new Map<number, Call>();
   let buffer = "",
@@ -134,7 +151,10 @@ async function decode(
       return;
     }
     const chunk: Chunk = JSON.parse(data);
-    if (chunk.error) throw Error("模型流返回错误");
+    if (chunk.error)
+      throw Error(
+        getLocale() === "en" ? "Model stream returned an error" : "模型流返回错误",
+      );
     usage = chunk.usage ?? usage;
     const choice = chunk.choices?.[0];
     if (choice?.finish_reason === "length") truncated = true;
@@ -173,7 +193,12 @@ async function decode(
     record(m, usage);
     void reader.cancel().catch(() => {});
   }
-  if (!done) throw Error("响应流中断，未执行未完成的工具调用");
+  if (!done)
+    throw Error(
+      getLocale() === "en"
+        ? "Response stream interrupted; pending tool calls were not executed"
+        : "响应流中断，未执行未完成的工具调用",
+    );
   if (truncated) {
     if (calls.size || !content.trim()) check("length");
     content = partial(content);
@@ -210,10 +235,11 @@ export async function complete(
   emit: (s: string) => void,
 ) {
   let stream = transport.stream;
+  const en = getLocale() === "en";
   for (let attempt = 0; ; attempt++) {
     signal.throwIfAborted();
     m.requests++;
-    status("正在请求模型 · " + m.requests);
+    status((en ? "Requesting model · " : "正在请求模型 · ") + m.requests);
     const res = await fetch(url, {
       method: "POST",
       redirect: "error",
@@ -265,7 +291,7 @@ export async function complete(
         : 500 * 2 ** attempt + Math.random() * 200;
       if (delay <= 15000) {
         m.retries++;
-        status("服务繁忙，等待重试");
+        status(en ? "Service busy, retrying…" : "服务繁忙，等待重试");
         await sleep(Math.max(0, delay), signal);
         continue;
       }
@@ -278,17 +304,21 @@ export async function complete(
     } catch {
       // Gateways can return UTF-8 text with an application/octet-stream content type.
     }
-    const detail = (token ? message.split(token).join("[已隐藏]") : message)
+    const detail = (
+      token ? message.split(token).join(en ? "[redacted]" : "[已隐藏]") : message
+    )
       .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, "")
       .trim()
       .slice(0, 1200);
     const summary = /Invalid CORS request/i.test(error)
-      ? "网关拒绝了 Chrome 扩展来源，请检查服务端 CORS 配置或切换模型服务。"
+      ? en
+        ? "Gateway rejected the Chrome extension origin. Check server CORS config or switch provider."
+        : "网关拒绝了 Chrome 扩展来源，请检查服务端 CORS 配置或切换模型服务。"
       : ({
-          401: "请检查当前服务的 API Key",
-          403: "无访问权限",
-          429: "请求过于频繁，请稍后重试",
-        }[res.status] ?? "模型请求失败");
+          401: en ? "Please check the API Key for this provider" : "请检查当前服务的 API Key",
+          403: en ? "Access denied" : "无访问权限",
+          429: en ? "Too many requests, please retry later" : "请求过于频繁，请稍后重试",
+        }[res.status] ?? (en ? "Model request failed" : "模型请求失败"));
     throw Error(
       "HTTP " + res.status + " · " + summary + (detail ? "\n" + detail : ""),
     );

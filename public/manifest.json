@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Sidechat · WebMCP",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
   "version": "0.5.2",
-  "description": "在侧栏与DeepSeek 或自定义模型 对话，发现和调试当前网页的 WebMCP 工具。",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "sidePanel",
     "storage",
@@ -14,7 +15,7 @@
     "https://*/*"
   ],
   "action": {
-    "default_title": "打开 Sidechat",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/16.png",
       "24": "icons/24.png",

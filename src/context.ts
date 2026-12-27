@@ -1,5 +1,6 @@
 import type { Reply, Metrics } from "./provider.ts";
 import type { Tool } from "./webmcp.ts";
+import { getLocale } from "./i18n.ts";
 
 export type Message =
   | Reply
@@ -41,7 +42,10 @@ export function registry(tools: Tool[]) {
     .slice(0, 64)
     .map((t) => {
       const name = alias(t.name);
-      if (byName.has(name)) throw Error("页面工具标识冲突");
+      if (byName.has(name))
+        throw Error(
+          getLocale() === "en" ? "Page tool identifier conflict" : "页面工具标识冲突",
+        );
       byName.set(name, t);
       return {
         type: "function",
@@ -114,7 +118,11 @@ export function fit(
   const messages = [prefix, ...memo, ...history.flat(), ...turn];
   metrics.estimate = estimate([messages, definitions]);
   if (metrics.estimate > budget)
-    throw Error("超出输入预算，请缩短问题、减少工具或新建对话");
+    throw Error(
+      getLocale() === "en"
+        ? "Input budget exceeded. Shorten your prompt, reduce tools, or start a new chat."
+        : "超出输入预算，请缩短问题、减少工具或新建对话",
+    );
   return messages;
 }
 // Keep routing identifiers and pagination ahead of verbose search snippets.

@@ -24,6 +24,18 @@ try {
   await panel.setViewportSize({ width: 366, height: 740 });
   await panel.goto(new URL("index.html", worker.url()).href);
   assert.equal(await panel.locator(".toolbar .brand").count(), 0);
+  // Verify language toggle works (auto-detect + manual switch)
+  const initialLang = await panel.locator("html").getAttribute("lang");
+  assert.ok(initialLang === "en" || initialLang === "zh-CN");
+  const langBtn = panel.locator(".toolbar .langToggle");
+  await langBtn.click();
+  const toggledLang = await panel.locator("html").getAttribute("lang");
+  assert.notEqual(toggledLang, initialLang);
+  // Switch to zh-CN for the remaining assertions
+  if (toggledLang !== "zh-CN") {
+    await langBtn.click();
+    assert.equal(await panel.locator("html").getAttribute("lang"), "zh-CN");
+  }
   assert.ok(
     await panel.evaluate(async () => {
       const manifest = chrome.runtime.getManifest();

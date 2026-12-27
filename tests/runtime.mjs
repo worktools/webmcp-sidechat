@@ -426,3 +426,20 @@ test("long tool results support keyword search and paging without repeating the 
   cache.clear();
   assert.match(cache.read({ id }).error, /已清理/);
 });
+
+test("i18n supports switching between zh and en with complete keys", async () => {
+  const { messages, setCurrentLocale, getLocale, getMessages, resolveLocale } =
+    await import("../src/i18n.ts");
+  assert.deepEqual(
+    Object.keys(messages.zh).sort(),
+    Object.keys(messages.en).sort(),
+  );
+  setCurrentLocale("en");
+  assert.equal(getLocale(), "en");
+  assert.equal(getMessages().tabChat, "Chat");
+  assert.equal(resolveLocale("en"), "en");
+  assert.equal(resolveLocale("zh"), "zh");
+  setCurrentLocale("zh");
+  assert.equal(getLocale(), "zh");
+  assert.equal(getMessages().tabChat, "对话");
+});

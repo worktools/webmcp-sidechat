@@ -1,5 +1,6 @@
 import { marked, type Token, type Tokens } from "marked";
 import { z } from "zod";
+import { getMessages } from "./i18n.ts";
 
 const label = z.string().trim().min(1).max(100);
 const value = z.union([z.string().max(240), z.number()]);
@@ -78,7 +79,7 @@ export type BlockNode =
     }
   | { type: "code"; text: string; lang: string }
   | { type: "lego"; blocks: LegoBlock[] }
-  | { type: "lego-loading" }
+  | { type: "lego-loading"; text: string }
   | { type: "hr" };
 
 export function parseLegoBlocks(raw: string): LegoBlock[] | null {
@@ -254,7 +255,7 @@ function convertBlocks(tokens: Token[], streaming: boolean): BlockNode[] {
         const lang = (code.lang || "").trim();
         if (lang === "lego") {
           if (streaming && isUnclosedLegoFence(code.raw)) {
-            out.push({ type: "lego-loading" });
+            out.push({ type: "lego-loading", text: getMessages().generatingCard });
           } else {
             const blocks = parseLegoBlocks(code.text);
             if (blocks) {

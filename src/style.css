@@ -2,15 +2,61 @@
   box-sizing: border-box;
 }
 :root {
+  color-scheme: light;
   font:
-    14px/1.6 -apple-system,
+    14px/1.6 "PingFang SC",
+    -apple-system,
     BlinkMacSystemFont,
-    "PingFang SC",
+    "Segoe UI",
+    "Microsoft YaHei UI",
+    "Microsoft YaHei",
+    Roboto,
+    "Ubuntu",
+    "Noto Sans CJK SC",
+    "Source Han Sans SC",
+    "WenQuanYi Micro Hei",
+    "Noto Sans",
     sans-serif;
+  font-size-adjust: 0.53;
   color: #162037;
   --blue: #365dec;
   --muted: #68748a;
   --border: #e2e7f0;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e7 transparent;
+}
+:root[lang="en"] {
+  font-size: 14.5px;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: #cbd5e7;
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: #a8b7d4;
+}
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+footer textarea:focus-visible {
+  outline: none;
+}
+select option {
+  background: white;
+  color: #162037;
 }
 #root {
   display: flex;
@@ -135,6 +181,7 @@ main {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
   padding: 10px 18px;
 }
 .welcome {
@@ -165,12 +212,23 @@ main {
 .toolbar > button {
   padding: 8px;
 }
+.toolbar > button.langToggle {
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 28px;
+  padding: 6px 5px;
+  letter-spacing: 0.2px;
+}
 @media (max-width: 345px) {
   .toolbar {
     padding-inline: 6px;
   }
   .toolbar > button {
     padding: 6px;
+  }
+  .toolbar > button.langToggle {
+    padding: 5px 4px;
+    min-width: 24px;
   }
   .toolbar .tabs svg {
     display: none;
@@ -236,7 +294,8 @@ footer:focus-within {
   border-color: #94adff;
 }
 input,
-textarea {
+textarea,
+form select.langSelect {
   display: block;
   resize: vertical;
   background: white;
@@ -247,6 +306,10 @@ textarea {
   font: inherit;
   padding: 9px;
   margin: 6px 0 12px;
+}
+form select.langSelect {
+  resize: none;
+  cursor: pointer;
 }
 footer textarea {
   border: 0;
@@ -276,6 +339,8 @@ article {
   width: fit-content;
   max-width: 90%;
   padding: 10px 14px;
+  font-size: 15px;
+  line-height: 1.65;
 }
 article b {
   color: var(--blue);
@@ -317,13 +382,20 @@ label {
   display: block;
   margin-top: 16px;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 600;
 }
 code,
 pre,
 details textarea {
   font:
-    12px/1.6 ui-monospace,
+    13px/1.6 ui-monospace,
+    SFMono-Regular,
+    "Cascadia Mono",
+    "Consolas",
+    "Ubuntu Mono",
+    "Liberation Mono",
+    "DejaVu Sans Mono",
+    Menlo,
     monospace;
 }
 pre {
@@ -483,15 +555,16 @@ details[open] > summary .icon-end {
 }
 .markdown {
   min-width: 0;
-  line-height: 1.75;
+  font-size: 15px;
+  line-height: 1.72;
 }
 .markdown :is(h1, h2, h3, h4) {
   line-height: 1.4;
   margin: 1em 0 0.45em;
-  font-size: 16px;
+  font-size: 16.5px;
 }
 .markdown h1 {
-  font-size: 19px;
+  font-size: 19.5px;
 }
 .markdown blockquote {
   border-left: 3px solid #b9caf6;
@@ -533,7 +606,7 @@ details[open] > summary .icon-end {
   border-collapse: separate;
   border-spacing: 0;
   width: 100%;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.55;
 }
 .tableScroll :is(td, th) {
@@ -712,7 +785,7 @@ details[open] > summary .icon-end {
 }
 .ui-statistic-value {
   font-size: 20px;
-  font-weight: 650;
+  font-weight: 600;
   color: #162037;
   display: flex;
   align-items: baseline;
@@ -778,7 +851,7 @@ details[open] > summary .icon-end {
 }
 .ui-metric-value {
   font-size: 16px;
-  font-weight: 650;
+  font-weight: 600;
   color: #162037;
 }
 .ui-metric-desc {
