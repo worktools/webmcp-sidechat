@@ -141,6 +141,7 @@ export type AppSnapshot = {
   showHint: boolean;
   // Dialogs
   settingsOpen: boolean;
+  settingsClosing: boolean;
   settingsProvider: Provider;
   settingsBaseUrl: string;
   settingsModel: string;
@@ -150,6 +151,7 @@ export type AppSnapshot = {
   settingsBuiltInEndpoint: string;
   settingsError: string;
   historyOpen: boolean;
+  historyClosing: boolean;
   historyQuery: string;
   historyCount: number;
   historyEditingId: string;
@@ -159,6 +161,7 @@ export type AppSnapshot = {
   historyRows: HistoryRowView[];
   historyTotalMatches: number;
   cacheOpen: boolean;
+  cacheClosing: boolean;
   cachedDocs: CachedDocView[];
 };
 
@@ -260,10 +263,14 @@ class SidechatController {
   private toolStates = new Map<string, DebugToolState>();
   // Settings modal state
   private settingsOpen = false;
+  private settingsClosing = false;
+  private settingsCloseTimer: ReturnType<typeof setTimeout> | null = null;
   private settingsDraft: Config = { ...initialConfig, customModel: { ...initialConfig.customModel } };
   private settingsError = "";
   // History modal state
   private historyOpen = false;
+  private historyClosing = false;
+  private historyCloseTimer: ReturnType<typeof setTimeout> | null = null;
   private historyList: ChatInfo[] = [];
   private historyQuery = "";
   private historyCount = 30;
@@ -273,6 +280,8 @@ class SidechatController {
   private historyFailed = false;
   // Cache modal state
   private cacheOpen = false;
+  private cacheClosing = false;
+  private cacheCloseTimer: ReturnType<typeof setTimeout> | null = null;
   // Markdown cache per message
   private markdownCache = new Map<string, { text: string; streaming: boolean; blocks: BlockNode[] }>();
   // DOM scroll management
@@ -407,11 +416,11 @@ class SidechatController {
     chrome.tabs.onUpdated.addListener(onTabChange);
     window.addEventListener("keydown", (e) => {
       if (e.key !== "Escape" || e.isComposing || e.keyCode === 229) return;
-      if (this.cacheOpen) {
+      if (this.cacheOpen && !this.cacheClosing) {
         this.closeCache();
-      } else if (this.historyOpen) {
+      } else if (this.historyOpen && !this.historyClosing) {
         this.closeHistory();
-      } else if (this.settingsOpen) {
+      } else if (this.settingsOpen && !this.settingsClosing) {
         this.closeSettings();
       }
     });
@@ -504,7 +513,7 @@ class SidechatController {
     this.stopTask();
     this.documents.clear();
     this.docOffsets.clear();
-    this.cacheOpen = false;
+    if (this.cacheOpen) this.closeCache();
     const provider = sanitizeProvider(chat.provider);
     this.follow = true;
     this.pageSequence++;
@@ -525,7 +534,7 @@ class SidechatController {
     this.lines = chat.lines;
     this.recall = null;
     this.draft = chat.draft;
-    this.historyOpen = false;
+    if (this.historyOpen) this.closeHistory();
     this.debug = false;
     this.persistChat();
     this.emit();
@@ -1001,18 +1010,30 @@ class SidechatController {
 
   // Settings modal actions
   openSettings = () => {
+    if (this.settingsCloseTimer) {
+      clearTimeout(this.settingsCloseTimer);
+      this.settingsCloseTimer = null;
+    }
     this.settingsDraft = {
       ...this.config,
       customModel: { ...this.config.customModel },
     };
     this.settingsError = "";
+    this.settingsClosing = false;
     this.settingsOpen = true;
     this.emit();
   };
 
   closeSettings = () => {
-    this.settingsOpen = false;
+    if (!this.settingsOpen || this.settingsClosing) return;
+    this.settingsClosing = true;
     this.emit();
+    this.settingsCloseTimer = setTimeout(() => {
+      this.settingsCloseTimer = null;
+      this.settingsOpen = false;
+      this.settingsClosing = false;
+      this.emit();
+    }, 200);
   };
 
   setSettingsProvider = (p: Provider) => {
@@ -1085,8 +1106,7 @@ class SidechatController {
           this.docOffsets.clear();
         }
       }
-      this.settingsOpen = false;
-      this.emit();
+      this.closeSettings();
     } catch (e) {
       this.settingsError = errorText(e);
       this.emit();
@@ -1095,6 +1115,11 @@ class SidechatController {
 
   // History modal actions
   openHistory = async () => {
+    if (this.historyCloseTimer) {
+      clearTimeout(this.historyCloseTimer);
+      this.historyCloseTimer = null;
+    }
+    this.historyClosing = false;
     this.historyOpen = true;
     this.historyQuery = "";
     this.historyCount = 30;
@@ -1112,8 +1137,15 @@ class SidechatController {
   };
 
   closeHistory = () => {
-    this.historyOpen = false;
+    if (!this.historyOpen || this.historyClosing) return;
+    this.historyClosing = true;
     this.emit();
+    this.historyCloseTimer = setTimeout(() => {
+      this.historyCloseTimer = null;
+      this.historyOpen = false;
+      this.historyClosing = false;
+      this.emit();
+    }, 200);
   };
 
   setHistoryQuery = (q: string) => {
@@ -1194,7 +1226,7 @@ class SidechatController {
   chooseChat = async (id?: string) => {
     const seq = ++this.switching;
     if (id && id === this.current.id) {
-      this.historyOpen = false;
+      this.closeHistory();
       this.debug = false;
       this.emit();
       return;
@@ -1206,20 +1238,32 @@ class SidechatController {
       this.activate(chat);
     } catch {
       this.storageError = this.t.errRestoreChat;
-      this.historyOpen = false;
+      this.closeHistory();
       this.emit();
     }
   };
 
   // Cache modal actions
   openCache = () => {
+    if (this.cacheCloseTimer) {
+      clearTimeout(this.cacheCloseTimer);
+      this.cacheCloseTimer = null;
+    }
+    this.cacheClosing = false;
     this.cacheOpen = true;
     this.emit();
   };
 
   closeCache = () => {
-    this.cacheOpen = false;
+    if (!this.cacheOpen || this.cacheClosing) return;
+    this.cacheClosing = true;
     this.emit();
+    this.cacheCloseTimer = setTimeout(() => {
+      this.cacheCloseTimer = null;
+      this.cacheOpen = false;
+      this.cacheClosing = false;
+      this.emit();
+    }, 200);
   };
 
   pageCachedDoc = (id: string, delta: number) => {
@@ -1405,6 +1449,7 @@ class SidechatController {
       permission: this.permission,
       showHint: this.permission === "auto" && this.showHint,
       settingsOpen: this.settingsOpen,
+      settingsClosing: this.settingsClosing,
       settingsProvider: this.settingsDraft.provider,
       settingsBaseUrl: this.settingsDraft.customModel.baseUrl,
       settingsModel: this.settingsDraft.customModel.model,
@@ -1414,6 +1459,7 @@ class SidechatController {
       settingsBuiltInEndpoint: settingsBuiltIn?.endpoint || "",
       settingsError: this.settingsError,
       historyOpen: this.historyOpen,
+      historyClosing: this.historyClosing,
       historyQuery: this.historyQuery,
       historyCount: this.historyCount,
       historyEditingId: this.historyEditingId,
@@ -1423,6 +1469,7 @@ class SidechatController {
       historyRows,
       historyTotalMatches: matchedHistory.length,
       cacheOpen: this.cacheOpen,
+      cacheClosing: this.cacheClosing,
       cachedDocs,
     };
   }

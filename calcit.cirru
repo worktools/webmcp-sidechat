@@ -158,7 +158,8 @@
                 t $ o-get snap |t
                 docs $ l-get snap |cachedDocs
               div
-                {} (:class-name |overlay)
+                {}
+                  :class-name $ if (b-get snap |cacheClosing) "|overlay closing" |overlay
                   :on-click $ fn (e d!)
                     when
                       same-target? $ raw-event e
@@ -668,7 +669,8 @@
                 total-matches $ n-get snap |historyTotalMatches
                 shown-count $ n-get snap |historyCount
               div
-                {} (:class-name |overlay)
+                {}
+                  :class-name $ if (b-get snap |historyClosing) "|overlay closing" |overlay
                   :on-click $ fn (e d!)
                     when
                       same-target? $ raw-event e
@@ -888,7 +890,8 @@
                 err $ s-get snap |settingsError
                 locale-pref $ s-get snap |localePref
               div
-                {} (:class-name |overlay)
+                {}
+                  :class-name $ if (b-get snap |settingsClosing) "|overlay closing" |overlay
                   :on-click $ fn (e d!)
                     when
                       same-target? $ raw-event e
@@ -992,7 +995,7 @@
         quote $ ns app.comp.settings $ :require
           respo.core :refer $ defcomp div p code button input select option <> event-value keyboard-info
           app.dom :refer $ form-el header-el b-el label-el small-el
-          app.data :refer $ s-get o-get same-target? prevent-def! raw-event
+          app.data :refer $ s-get b-get o-get same-target? prevent-def! raw-event
           app.comp.icons :refer $ icon-x icon-check
           app.comp.ui :refer $ comp-tag
           |../src/sidechat-controller.ts :refer $ controller

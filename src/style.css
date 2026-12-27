@@ -353,20 +353,84 @@ article ol {
 .overlay {
   position: fixed;
   inset: 0;
-  background: #192b5340;
+  background: #192b5345;
+  backdrop-filter: blur(2px);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
-  padding: 12px;
+  padding: 0;
   z-index: 20;
+  overflow: hidden;
+  animation: sheetFadeIn 0.22s ease-out both;
+}
+.overlay.closing {
+  pointer-events: none;
+  animation: sheetFadeOut 0.19s ease-in both;
 }
 form {
   background: white;
-  border-radius: 20px;
-  padding: 20px;
-  max-height: 100%;
+  border-radius: 20px 20px 0 0;
+  padding: 14px 18px 20px;
+  max-height: min(88dvh, 720px);
   overflow: auto;
-  width: min(410px, 100%);
+  width: 100%;
+  max-width: 100%;
+  box-shadow: 0 -8px 32px #192b5324;
+  will-change: transform;
+  animation: sheetSlideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+form::before {
+  content: "";
+  display: block;
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d8e0ef;
+  margin: 0 auto 12px;
+  flex: none;
+}
+.overlay.closing > form {
+  animation: sheetSlideDown 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes sheetFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sheetFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes sheetSlideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes sheetSlideDown {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .overlay.closing,
+  form,
+  .overlay.closing > form {
+    animation-duration: 0.01ms !important;
+  }
 }
 form header {
   padding: 0 0 14px;
@@ -495,8 +559,8 @@ details[open] > summary .icon-end {
 .history {
   display: flex;
   flex-direction: column;
-  max-height: min(86dvh, 700px);
-  padding: 16px;
+  max-height: min(88dvh, 720px);
+  padding: 14px 16px 18px;
 }
 .history header b {
   margin-right: auto;
