@@ -123,7 +123,7 @@
             create-list-element tag props $ -> nodes $ map-indexed
               fn (idx node)
                 [] idx $ render-inline node
-          :schema $ quote $ Fn Tag Dynamic (List JsObject) (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
+          :schema $ quote $ Fn Tag (Map Tag String) (List JsObject) (-> respo.schema/Element) (:features :js-ffi) (:open :decode)
         'render-lego-block $ %{} 'CodeEntry
           :code $ quote $ defn render-lego-block (blk)
             let
