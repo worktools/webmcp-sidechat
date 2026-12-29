@@ -160,18 +160,18 @@
               div
                 {}
                   :class-name $ if (b-get snap |cacheClosing) "|overlay closing" |overlay
-                  :on-click $ fn (e d!)
+                  :on-click $ event-fn (e d!)
                     when
                       same-target? $ raw-event e
-                      .!closeCache controller
+                      (sidechat-controller) .close-cache!
                   :on-keydown $ fn (e d!)
                     when
                       = |Escape $ :key $ keyboard-info e
-                      .!closeCache controller
+                      (sidechat-controller) .close-cache!
                 form-el
                   {} (:class-name "|history cacheDialog") (:role |dialog)
                     :aria-label $ s-get t |cacheTitle
-                    :on-submit $ fn (e d!)
+                    :on-submit $ event-fn (e d!)
                       prevent-def! $ raw-event e
                   header-el ({})
                     b-el ({})
@@ -180,7 +180,8 @@
                       {} (:type |button)
                         :title $ s-get t |cacheCloseTitle
                         :auto-focus true
-                        :on-click $ fn (e d!) (.!closeCache controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .close-cache!
                       icon-x
                   small-el ({})
                     <> $ s-get t |cacheNote
@@ -196,7 +197,8 @@
                   button
                     {} (:type |button)
                       :disabled $ empty? docs
-                      :on-click $ fn (e d!) (.!clearDocuments controller)
+                      :on-click $ fn (e d!)
+                        (sidechat-controller) .clear-documents!
                     <> $ s-get t |cacheClearBtn
           :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
         'comp-cached-doc $ %{} 'CodeEntry
@@ -216,24 +218,25 @@
                     button
                       {} (:type |button)
                         :disabled $ not $ b-get doc |hasPrev
-                        :on-click $ fn (e d!) (.!pageCachedDoc controller doc-id -1)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .page-cached-doc! doc-id -1
                       <> $ s-get t |cachePrevSlice
                     small-el ({})
                       <> $ s-get doc |rangeLabel
                     button
                       {} (:type |button)
                         :disabled $ not $ b-get doc |hasNext
-                        :on-click $ fn (e d!) (.!pageCachedDoc controller doc-id 1)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .page-cached-doc! doc-id 1
                       <> $ s-get t |cacheNextSlice
                   , None
           :schema $ quote $ Fn JsObject JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.cache $ :require
-          respo.core :refer $ defcomp div p pre button <> keyboard-info create-list-element
+          respo.core :refer $ defcomp div p pre button <> keyboard-info create-list-element event-fn
           app.dom :refer $ form-el header-el b-el small-el details-el summary-el
-          app.data :refer $ s-get n-get b-get o-get l-get same-target? prevent-def! raw-event
+          app.data :refer $ s-get n-get b-get o-get l-get same-target? prevent-def! raw-event sidechat-controller
           app.comp.icons :refer $ icon-x
-          |../src/sidechat-controller.ts :refer $ controller
     'app.comp.container $ %{} 'FileEntry
       :defs $ {} $ 'comp-container
         %{} 'CodeEntry
@@ -276,13 +279,15 @@
                       button
                         {} (:type |button)
                           :class-name $ if debug? | |active
-                          :on-click $ fn (e d!) (.!setDebug controller false)
+                          :on-click $ fn (e d!)
+                            (sidechat-controller) .set-debug! false
                         icon-messages
                         <> $ s-get t |tabChat
                       button
                         {} (:type |button)
                           :class-name $ if debug? |active |
-                          :on-click $ fn (e d!) (.!setDebug controller true)
+                          :on-click $ fn (e d!)
+                            (sidechat-controller) .set-debug! true
                         icon-blocks
                         <> $ s-get t |tabWebmcp
                         em-el ({})
@@ -291,23 +296,27 @@
                       {} (:type |button) (:class-name |langToggle)
                         :title $ s-get t |langToggleTitle
                         :aria-label $ s-get t |langToggleTitle
-                        :on-click $ fn (e d!) (.!toggleLocale controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .toggle-locale!
                       <> $ s-get t |langToggleLabel
                     button
                       {} (:type |button)
                         :title $ s-get t |btnHistory
-                        :on-click $ fn (e d!) (.!openHistory controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .open-history!
                       icon-history
                     button
                       {} (:type |button)
                         :title $ s-get t |btnNewChat
-                        :on-click $ fn (e d!) (.!chooseChat controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .new-chat!
                       icon-plus
                     button
                       {} (:type |button)
                         :title $ s-get t |btnSettings
                         :disabled busy?
-                        :on-click $ fn (e d!) (.!openSettings controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .open-settings!
                       icon-settings
                   if (not= storage-error |)
                     Some $ small-el
@@ -316,7 +325,8 @@
                     , None
                   button
                     {} (:type |button) (:class-name |site)
-                      :on-click $ fn (e d!) (.!setDebug controller true)
+                      :on-click $ fn (e d!)
+                        (sidechat-controller) .set-debug! true
                     icon-globe
                     span
                       {} $ :class-name |site-host
@@ -330,8 +340,8 @@
                       {} $ :style $ {} (:display :flex) (:flex 1) (:flex-direction :column) (:min-height 0)
                       main-el
                         {} (:class-name |transcript)
-                          :on-scroll $ fn (e d!)
-                            .!onTranscriptScroll controller $ raw-event e
+                          :on-scroll $ event-fn (e d!)
+                            (sidechat-controller) .on-transcript-scroll! $ raw-event e
                         div
                           {} $ :class-name |transcriptContent
                           if dest-changed?
@@ -351,7 +361,8 @@
                               if (not has-key?)
                                 Some $ button
                                   {} (:type |button) (:class-name |primary)
-                                    :on-click $ fn (e d!) (.!openSettings controller)
+                                    :on-click $ fn (e d!)
+                                      (sidechat-controller) .open-settings!
                                   icon-key-round
                                   <> $ s-get t |btnConfigureModel
                                 , None
@@ -362,19 +373,20 @@
                                   Some $ button
                                     {} (:type |button)
                                       :on-click $ fn (e d!)
-                                        .!send controller $ s-get t |suggestPageToolsPrompt
+                                        (sidechat-controller) .send! $ s-get t |suggestPageToolsPrompt
                                     <> $ s-get t |suggestPageToolsLabel
                                     icon-arrow-up-right
                                   , None
                                 button
                                   {} (:type |button)
                                     :on-click $ fn (e d!)
-                                      .!send controller $ s-get t |suggestExplainPrompt
+                                      (sidechat-controller) .send! $ s-get t |suggestExplainPrompt
                                   <> $ s-get t |suggestExplainLabel
                                   icon-arrow-up-right
                                 button
                                   {} (:type |button)
-                                    :on-click $ fn (e d!) (.!setDebug controller true)
+                                    :on-click $ fn (e d!)
+                                      (sidechat-controller) .set-debug! true
                                   icon-plug-zap
                                   <> $ s-get t |suggestInspectTools
                                   icon-arrow-up-right
@@ -388,7 +400,7 @@
                                         > (- start page-size) 0
                                         - start page-size
                                         , 0
-                                    .!viewPage controller prev-start start
+                                    (sidechat-controller) .view-page! prev-start start
                               <> $ str (s-get t |olderPrefix) start $ s-get t |olderSuffix
                             , None
                           create-list-element :div ({})
@@ -416,7 +428,8 @@
                           Some $ button
                             {} (:type |button) (:class-name |answerStart)
                               :title $ s-get t |btnAnswerStartTitle
-                              :on-click $ fn (e d!) (.!jumpToAnswer controller)
+                              :on-click $ fn (e d!)
+                                (sidechat-controller) .jump-to-answer!
                             icon-arrow-up
                             <> $ s-get t |btnAnswerStart
                           , None
@@ -437,12 +450,13 @@
                                         < (+ next-start page-size) total
                                         + next-start page-size
                                         , total
-                                    .!viewPage controller next-start next-end
+                                    (sidechat-controller) .view-page! next-start next-end
                               <> $ s-get t |btnNextPage
                             , None
                           button
                             {} (:type |button)
-                              :on-click $ fn (e d!) (.!latest controller)
+                              :on-click $ fn (e d!)
+                                (sidechat-controller) .latest!
                             icon-chevron-down |
                             <> $ s-get t |btnLatest
                         , None
@@ -459,11 +473,13 @@
                             {} $ :class-name |row
                             button
                               {} (:type |button)
-                                :on-click $ fn (e d!) (.!resolveApproval controller false)
+                                :on-click $ fn (e d!)
+                                  (sidechat-controller) .resolve-approval! false
                               <> $ s-get t |btnReject
                             button
                               {} (:type |button) (:class-name |primary)
-                                :on-click $ fn (e d!) (.!resolveApproval controller true)
+                                :on-click $ fn (e d!)
+                                  (sidechat-controller) .resolve-approval! true
                               <> $ s-get t |btnAllowOnce
                         , None
                       footer-el ({})
@@ -471,11 +487,12 @@
                           :placeholder $ s-get t |composerPlaceholder
                           :value draft
                           :title $ s-get t |composerTitle
-                          :on-click $ fn (e d!) (.!resetRecall controller)
-                          :on-input $ fn (e d!)
-                            .!setDraft controller $ event-value e
-                          :on-keydown $ fn (e d!)
-                            .!handleComposerKeyDown controller $ raw-event e
+                          :on-click $ fn (e d!)
+                            (sidechat-controller) .reset-recall!
+                          :on-input $ event-fn (e d!)
+                            (sidechat-controller) .set-draft! $ event-value e
+                          :on-keydown $ event-fn (e d!)
+                            (sidechat-controller) .handle-composer-key-down! $ raw-event e
                         if (b-get snap |showHint)
                           Some $ small-el
                             {} (:role |status) (:class-name |autoHint)
@@ -487,7 +504,8 @@
                             {} (:type |button) (:class-name |provider)
                               :title $ str model-name "| · " provider-label
                               :disabled busy?
-                              :on-click $ fn (e d!) (.!openSettings controller)
+                              :on-click $ fn (e d!)
+                                (sidechat-controller) .open-settings!
                             i-el $ {} $ :class-name (if has-key? |on |)
                             span ({})
                               <> $ s-get snap |providerShortLabel
@@ -496,7 +514,8 @@
                             {} (:type |button) (:class-name |cacheButton)
                               :aria-label $ s-get t |btnCache
                               :title $ s-get t |btnCache
-                              :on-click $ fn (e d!) (.!openCache controller)
+                              :on-click $ fn (e d!)
+                                (sidechat-controller) .open-cache!
                             icon-database
                           select
                             {}
@@ -507,7 +526,7 @@
                                 s-get t |permTitleDefault
                               :value permission
                               :on-change $ fn (e d!)
-                                .!changePermission controller $ event-value e
+                                (sidechat-controller) .change-permission! $ event-value e
                             option
                               {} $ :value |ask
                               <> $ s-get t |permAsk
@@ -522,7 +541,8 @@
                               {} (:type |button)
                                 :title $ s-get t |stop
                                 :class-name |primary
-                                :on-click $ fn (e d!) (.!abortTask controller)
+                                :on-click $ fn (e d!)
+                                  (sidechat-controller) .abort-task!
                               icon-square
                             button
                               {} (:type |button)
@@ -531,7 +551,8 @@
                                 :disabled $ or
                                   = (s-trim draft) |
                                   , manual? dest-changed?
-                                :on-click $ fn (e d!) (.!send controller draft)
+                                :on-click $ fn (e d!)
+                                  (sidechat-controller) .send! draft
                               icon-arrow-up
                   if (b-get snap |cacheOpen)
                     Some $ comp-cache-dialog snap
@@ -545,9 +566,9 @@
           :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.container $ :require
-          respo.core :refer $ defcomp div span p h1 img pre button textarea select option <> event-value create-list-element
+          respo.core :refer $ defcomp div span p h1 img pre button textarea select option <> event-value create-list-element event-fn
           app.dom :refer $ header-el footer-el main-el nav-el article-el section-el small-el b-el em-el i-el br-el
-          app.data :refer $ s-get n-get b-get has-val? o-get l-get s-trim raw-event
+          app.data :refer $ s-get n-get b-get has-val? o-get l-get s-trim raw-event sidechat-controller
           app.comp.icons :refer $ icon-messages icon-blocks icon-history icon-plus icon-settings icon-globe icon-key-round icon-arrow-up-right icon-plug-zap icon-audio-lines icon-arrow-up icon-chevron-down icon-database icon-square
           app.comp.ui :refer $ comp-tag comp-alert
           app.comp.answer :refer $ comp-answer
@@ -556,7 +577,6 @@
           app.comp.settings :refer $ comp-settings-dialog
           app.comp.history :refer $ comp-history-dialog
           app.comp.cache :refer $ comp-cache-dialog
-          |../src/sidechat-controller.ts :refer $ controller
     'app.comp.debug $ %{} 'FileEntry
       :defs $ {}
         'comp-debug-panel $ %{} 'CodeEntry
@@ -578,7 +598,8 @@
                     button
                       {} (:type |button)
                         :title $ s-get t |debugRefreshTitle
-                        :on-click $ fn (e d!) (.!refresh controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .refresh!
                       icon-refresh
                   small-el ({})
                     <> $ str (s-get snap |pageApi) "| · " (s-get snap |stamp) (s-get t |debugAutoDetectSuffix)
@@ -604,7 +625,8 @@
                     <> $ str (s-get t |debugLogsPrefix) (count logs)
                   button
                     {} (:type |button)
-                      :on-click $ fn (e d!) (.!clearLogs controller)
+                      :on-click $ fn (e d!)
+                        (sidechat-controller) .clear-logs!
                     <> $ s-get t |clear
                 if (empty? logs)
                   small-el ({})
@@ -636,11 +658,12 @@
                   textarea $ {} (:rows 5) (:spell-check false)
                     :value $ s-get tool |input
                     :on-input $ fn (e d!)
-                      .!setToolInput controller t-key $ event-value e
+                      (sidechat-controller) .set-tool-input! t-key $ event-value e
                 button
                   {} (:type |button) (:class-name |primary)
                     :disabled $ or disabled? waiting?
-                    :on-click $ fn (e d!) (.!runDebugTool controller t-key)
+                    :on-click $ fn (e d!)
+                      (sidechat-controller) .run-debug-tool! t-key
                   icon-play
                   <> $ if waiting? (s-get t |debugRunning) (s-get t |debugRunInPage)
                 if (not= output |)
@@ -651,10 +674,9 @@
         quote $ ns app.comp.debug $ :require
           respo.core :refer $ defcomp div p pre button textarea <> event-value create-list-element
           app.dom :refer $ main-el b-el small-el details-el summary-el label-el
-          app.data :refer $ s-get b-get o-get l-get l-str-get
+          app.data :refer $ s-get b-get o-get l-get l-str-get sidechat-controller
           app.comp.icons :refer $ icon-refresh icon-blocks icon-chevron-down icon-play
           app.comp.ui :refer $ comp-card comp-alert
-          |../src/sidechat-controller.ts :refer $ controller
     'app.comp.history $ %{} 'FileEntry
       :defs $ {} $ 'comp-history-dialog
         %{} 'CodeEntry
@@ -671,38 +693,40 @@
               div
                 {}
                   :class-name $ if (b-get snap |historyClosing) "|overlay closing" |overlay
-                  :on-click $ fn (e d!)
+                  :on-click $ event-fn (e d!)
                     when
                       same-target? $ raw-event e
-                      .!closeHistory controller
+                      (sidechat-controller) .close-history!
                   :on-keydown $ fn (e d!)
                     when
                       = |Escape $ :key $ keyboard-info e
-                      .!closeHistory controller
+                      (sidechat-controller) .close-history!
                 form-el
                   {} (:class-name |history) (:role |dialog)
                     :aria-label $ s-get t |historyTitle
-                    :on-submit $ fn (e d!)
+                    :on-submit $ event-fn (e d!)
                       prevent-def! $ raw-event e
-                      .!submitRenameHistory controller
+                      (sidechat-controller) .submit-rename-history!
                   header-el ({})
                     b-el ({})
                       <> $ s-get t |historyTitle
                     button
                       {} (:type |button)
-                        :on-click $ fn (e d!) (.!chooseChat controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .new-chat!
                       icon-plus
                       <> $ s-get t |btnNewChat
                     button
                       {} (:type |button)
                         :title $ s-get t |close
-                        :on-click $ fn (e d!) (.!closeHistory controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .close-history!
                       icon-x
                   input $ {} (:auto-focus true)
                     :placeholder $ s-get t |historySearchPlaceholder
                     :value query
                     :on-input $ fn (e d!)
-                      .!setHistoryQuery controller $ event-value e
+                      (sidechat-controller) .set-history-query! $ event-value e
                   if (b-get snap |historyFailed)
                     Some $ small-el
                       {} $ :role |alert
@@ -734,7 +758,7 @@
                                     :max-length 80
                                     :value edit-draft
                                     :on-input $ fn (e d!)
-                                      .!setHistoryEditDraft controller $ event-value e
+                                      (sidechat-controller) .set-history-edit-draft! $ event-value e
                                   button
                                     {} (:type |submit)
                                       :title $ s-get t |historySaveTitle
@@ -743,7 +767,8 @@
                                   button
                                     {} (:type |button)
                                       :title $ s-get t |cancel
-                                      :on-click $ fn (e d!) (.!cancelRenameHistory controller)
+                                      :on-click $ fn (e d!)
+                                        (sidechat-controller) .cancel-rename-history!
                                     icon-x
                               (= deleting-id cid)
                                 div
@@ -753,18 +778,21 @@
                                     <> $ str (s-get t |historyDeletePrefix) (s-slice ctitle 0 12) (s-get t |historyDeleteSuffix)
                                   button
                                     {} (:type |button) (:class-name |danger)
-                                      :on-click $ fn (e d!) (.!confirmDeleteHistory controller cid)
+                                      :on-click $ fn (e d!)
+                                        (sidechat-controller) .confirm-delete-history! cid
                                     <> $ s-get t |historyConfirmDelete
                                   button
                                     {} (:type |button)
-                                      :on-click $ fn (e d!) (.!cancelDeleteHistory controller)
+                                      :on-click $ fn (e d!)
+                                        (sidechat-controller) .cancel-delete-history!
                                     <> $ s-get t |cancel
                               true $ div
                                 {} (:class-name |chatRow)
                                   :style $ {} (:flex 1) (:padding 0)
                                 button
                                   {} (:type |button) (:class-name |chatLink)
-                                    :on-click $ fn (e d!) (.!chooseChat controller cid)
+                                    :on-click $ fn (e d!)
+                                      (sidechat-controller) .choose-chat! cid
                                   span ({}) (<> ctitle)
                                   small-el ({})
                                     <> $ str (s-get c |providerLabel) "| · " (s-get c |updatedLabel)
@@ -772,17 +800,20 @@
                                 button
                                   {} (:type |button)
                                     :title $ s-get t |historyRename
-                                    :on-click $ fn (e d!) (.!startRenameHistory controller cid ctitle)
+                                    :on-click $ fn (e d!)
+                                      (sidechat-controller) .start-rename-history! cid ctitle
                                   icon-pencil
                                 button
                                   {} (:type |button)
                                     :title $ s-get t |historyDelete
-                                    :on-click $ fn (e d!) (.!startDeleteHistory controller cid)
+                                    :on-click $ fn (e d!)
+                                      (sidechat-controller) .start-delete-history! cid
                                   icon-trash
                     if (> total-matches shown-count)
                       Some $ button
                         {} (:type |button) (:class-name |older)
-                          :on-click $ fn (e d!) (.!showMoreHistory controller)
+                          :on-click $ fn (e d!)
+                            (sidechat-controller) .show-more-history!
                         <> $ str (s-get t |historyMorePrefix) (- total-matches shown-count) (s-get t |historyMoreSuffix)
                       , None
                   small-el ({})
@@ -790,11 +821,10 @@
           :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.history $ :require
-          respo.core :refer $ defcomp div span p button input <> event-value keyboard-info create-list-element
+          respo.core :refer $ defcomp div span p button input <> event-value keyboard-info create-list-element event-fn
           app.dom :refer $ form-el header-el b-el small-el
-          app.data :refer $ s-get n-get b-get o-get l-get s-trim s-slice same-target? prevent-def! raw-event
+          app.data :refer $ s-get n-get b-get o-get l-get s-trim s-slice same-target? prevent-def! raw-event sidechat-controller
           app.comp.icons :refer $ icon-plus icon-x icon-check icon-pencil icon-trash
-          |../src/sidechat-controller.ts :refer $ controller
     'app.comp.icons $ %{} 'FileEntry
       :defs $ {}
         'icon-arrow-up $ %{} 'CodeEntry
@@ -892,37 +922,40 @@
               div
                 {}
                   :class-name $ if (b-get snap |settingsClosing) "|overlay closing" |overlay
-                  :on-click $ fn (e d!)
+                  :on-click $ event-fn (e d!)
                     when
                       same-target? $ raw-event e
-                      .!closeSettings controller
+                      (sidechat-controller) .close-settings!
                   :on-keydown $ fn (e d!)
                     when
                       = |Escape $ :key $ keyboard-info e
-                      .!closeSettings controller
+                      (sidechat-controller) .close-settings!
                 form-el
-                  {} $ :on-submit $ fn (e d!)
+                  {} $ :on-submit $ event-fn (e d!)
                     prevent-def! $ raw-event e
-                    .!saveSettings controller
+                    (sidechat-controller) .save-settings!
                   header-el ({})
                     b-el ({})
                       <> $ s-get t |settingsTitle
                     button
                       {} (:type |button)
                         :title $ s-get t |close
-                        :on-click $ fn (e d!) (.!closeSettings controller)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .close-settings!
                       icon-x
                   div
                     {} $ :class-name |tabs
                     button
                       {} (:type |button)
                         :class-name $ if (= p-id |official) |active |
-                        :on-click $ fn (e d!) (.!setSettingsProvider controller |official)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .set-settings-provider! |official
                       <> $ s-get t |providerOfficial
                     button
                       {} (:type |button)
                         :class-name $ if (= p-id |custom) |active |
-                        :on-click $ fn (e d!) (.!setSettingsProvider controller |custom)
+                        :on-click $ fn (e d!)
+                          (sidechat-controller) .set-settings-provider! |custom
                       <> $ s-get t |providerCustom
                   if (= p-id |official)
                     Some $ div ({})
@@ -944,14 +977,14 @@
                           :value $ s-get snap |settingsBaseUrl
                           :placeholder |https://api.example.com/v1
                           :on-input $ fn (e d!)
-                            .!setSettingsBaseUrl controller $ event-value e
+                            (sidechat-controller) .set-settings-base-url! $ event-value e
                       label-el ({})
                         <> $ s-get t |labelModelId
                         input $ {}
                           :value $ s-get snap |settingsModel
                           :placeholder $ s-get t |placeholderModelId
                           :on-input $ fn (e d!)
-                            .!setSettingsModel controller $ event-value e
+                            (sidechat-controller) .set-settings-model! $ event-value e
                     , None
                   label-el ({})
                     <> $ if (= p-id |custom) (s-get t |labelApiKey) (s-get t |labelAccessToken)
@@ -959,7 +992,7 @@
                       :placeholder $ if (= p-id |official) (s-get t |placeholderDeepSeekKey) (s-get t |placeholderCustomKey)
                       :value $ s-get snap |settingsToken
                       :on-input $ fn (e d!)
-                        .!setSettingsToken controller $ event-value e
+                        (sidechat-controller) .set-settings-token! $ event-value e
                   label-el ({})
                     <> $ s-get t |langLabel
                     select
@@ -967,7 +1000,7 @@
                         :aria-label $ s-get t |langLabel
                         :value locale-pref
                         :on-change $ fn (e d!)
-                          .!setLocalePref controller $ event-value e
+                          (sidechat-controller) .set-locale-pref! $ event-value e
                       option
                         {} $ :value |auto
                         <> $ s-get t |langAuto
@@ -993,12 +1026,11 @@
           :schema $ quote $ Fn JsObject (-> respo.schema/Component) (:features :io :js-ffi) (:open :decode)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.comp.settings $ :require
-          respo.core :refer $ defcomp div p code button input select option <> event-value keyboard-info
+          respo.core :refer $ defcomp div p code button input select option <> event-value keyboard-info event-fn
           app.dom :refer $ form-el header-el b-el label-el small-el
-          app.data :refer $ s-get b-get o-get same-target? prevent-def! raw-event
+          app.data :refer $ s-get b-get o-get same-target? prevent-def! raw-event sidechat-controller
           app.comp.icons :refer $ icon-x icon-check
           app.comp.ui :refer $ comp-tag
-          |../src/sidechat-controller.ts :refer $ controller
     'app.comp.stats $ %{} 'FileEntry
       :defs $ {} $ 'comp-stats
         %{} 'CodeEntry
@@ -1237,6 +1269,61 @@
           app.data :refer $ s-get clamp-pct
     'app.data $ %{} 'FileEntry
       :defs $ {}
+        'SidechatController $ %{} 'CodeEntry
+          :code $ quote $ deftrait SidechatController
+            .toggle-locale! $ Fn T (-> Unit) (:generics T)
+            .set-locale-pref! $ Fn T String (-> Unit) (:generics T)
+            .subscribe! $ Fn T
+              Fn JsObject (-> Unit) (:features :io :state)
+              -> Unit
+              :generics T
+            .clear-documents! $ Fn T (-> Unit) (:generics T)
+            .refresh! $ Fn T (-> Unit) (:generics T)
+            .set-tool-input! $ Fn T String String (-> Unit) (:generics T)
+            .run-debug-tool! $ Fn T String (-> Unit) (:generics T)
+            .clear-logs! $ Fn T (-> Unit) (:generics T)
+            .set-debug! $ Fn T Bool (-> Unit) (:generics T)
+            .set-draft! $ Fn T String (-> Unit) (:generics T)
+            .reset-recall! $ Fn T (-> Unit) (:generics T)
+            .handle-composer-key-down! $ Fn T respo.dom/DomEvent (-> Unit) (:generics T)
+            .change-permission! $ Fn T String (-> Unit) (:generics T)
+            .resolve-approval! $ Fn T Bool (-> Unit) (:generics T)
+            .abort-task! $ Fn T (-> Unit) (:generics T)
+            .send! $ Fn T String (-> Unit) (:generics T)
+            .latest! $ Fn T (-> Unit) (:generics T)
+            .view-page! $ Fn T Number Number (-> Unit) (:generics T)
+            .on-transcript-scroll! $ Fn T respo.dom/DomEvent (-> Unit) (:generics T)
+            .jump-to-answer! $ Fn T (-> Unit) (:generics T)
+            .open-settings! $ Fn T (-> Unit) (:generics T)
+            .close-settings! $ Fn T (-> Unit) (:generics T)
+            .set-settings-provider! $ Fn T String (-> Unit) (:generics T)
+            .set-settings-base-url! $ Fn T String (-> Unit) (:generics T)
+            .set-settings-model! $ Fn T String (-> Unit) (:generics T)
+            .set-settings-token! $ Fn T String (-> Unit) (:generics T)
+            .save-settings! $ Fn T (-> Unit) (:generics T)
+            .open-history! $ Fn T (-> Unit) (:generics T)
+            .close-history! $ Fn T (-> Unit) (:generics T)
+            .set-history-query! $ Fn T String (-> Unit) (:generics T)
+            .show-more-history! $ Fn T (-> Unit) (:generics T)
+            .start-rename-history! $ Fn T String String (-> Unit) (:generics T)
+            .set-history-edit-draft! $ Fn T String (-> Unit) (:generics T)
+            .cancel-rename-history! $ Fn T (-> Unit) (:generics T)
+            .submit-rename-history! $ Fn T (-> Unit) (:generics T)
+            .start-delete-history! $ Fn T String (-> Unit) (:generics T)
+            .cancel-delete-history! $ Fn T (-> Unit) (:generics T)
+            .confirm-delete-history! $ Fn T String (-> Unit) (:generics T)
+            .new-chat! $ Fn T (-> Unit) (:generics T)
+            .choose-chat! $ Fn T String (-> Unit) (:generics T)
+            .open-cache! $ Fn T (-> Unit) (:generics T)
+            .close-cache! $ Fn T (-> Unit) (:generics T)
+            .page-cached-doc! $ Fn T String Number (-> Unit) (:generics T)
+            .is-same-target $ Fn T respo.dom/DomEvent
+              -> $ JsNullish Bool
+              :generics T
+            .prevent-def! $ Fn T respo.dom/DomEvent (-> Unit) (:generics T)
+          :ffi $ {} (:backend :js) (:kind :external-object)
+            :names $ {} (:abort-task! |abortTask) (:cancel-delete-history! |cancelDeleteHistory) (:cancel-rename-history! |cancelRenameHistory) (:change-permission! |changePermission) (:choose-chat! |chooseChat) (:clear-documents! |clearDocuments) (:clear-logs! |clearLogs) (:close-cache! |closeCache) (:close-history! |closeHistory) (:close-settings! |closeSettings) (:confirm-delete-history! |confirmDeleteHistory) (:handle-composer-key-down! |handleComposerKeyDown) (:is-same-target |isSameTarget) (:jump-to-answer! |jumpToAnswer) (:latest! |latest) (:new-chat! |chooseChat) (:on-transcript-scroll! |onTranscriptScroll) (:open-cache! |openCache) (:open-history! |openHistory) (:open-settings! |openSettings) (:page-cached-doc! |pageCachedDoc) (:prevent-def! |preventDef) (:refresh! |refresh) (:reset-recall! |resetRecall) (:resolve-approval! |resolveApproval) (:run-debug-tool! |runDebugTool) (:save-settings! |saveSettings) (:send! |send) (:set-debug! |setDebug) (:set-draft! |setDraft) (:set-history-edit-draft! |setHistoryEditDraft) (:set-history-query! |setHistoryQuery) (:set-locale-pref! |setLocalePref) (:set-settings-base-url! |setSettingsBaseUrl) (:set-settings-model! |setSettingsModel) (:set-settings-provider! |setSettingsProvider) (:set-settings-token! |setSettingsToken) (:set-tool-input! |setToolInput) (:show-more-history! |showMoreHistory) (:start-delete-history! |startDeleteHistory) (:start-rename-history! |startRenameHistory) (:submit-rename-history! |submitRenameHistory) (:subscribe! |subscribe) (:toggle-locale! |toggleLocale) (:view-page! |viewPage)
+          :schema $ quote Trait
         'b-get $ %{} 'CodeEntry
           :code $ quote $ defn b-get (obj k)
             let
@@ -1347,11 +1434,13 @@
               f obj k
           :schema $ quote $ Fn JsObject String (-> JsObject) (:features :js-ffi)
         'prevent-def! $ %{} 'CodeEntry
-          :code $ quote $ defn prevent-def! (ev) (.!preventDef controller ev) &unit
-          :schema $ quote $ Fn respo.schema/StateValue (-> Unit) (:features :js-ffi)
+          :code $ quote $ defn prevent-def! (ev)
+            (sidechat-controller) .prevent-def! ev
+            , &unit
+          :schema $ quote $ Fn respo.dom/DomEvent (-> Unit) (:features :js-ffi)
         'raw-event $ %{} 'CodeEntry
-          :code $ quote $ defn raw-event (e) (respo.core/&event-field e :event)
-          :schema $ quote $ Fn Dynamic (-> respo.schema/StateValue) (:open :decode)
+          :code $ quote $ defn raw-event (e) (:event e)
+          :schema $ quote $ Fn respo.schema/RespoEvent (-> respo.dom/DomEvent)
         's-get $ %{} 'CodeEntry
           :code $ quote $ defn s-get (obj k)
             let
@@ -1372,8 +1461,13 @@
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
         'same-target? $ %{} 'CodeEntry
           :code $ quote $ defn same-target? (ev)
-            not $ js-nullish? $ .!isSameTarget controller ev
-          :schema $ quote $ Fn respo.schema/StateValue (-> Bool) (:features :js-ffi)
+            not $ js-nullish? $
+              sidechat-controller
+              , .is-same-target ev
+          :schema $ quote $ Fn respo.dom/DomEvent (-> Bool) (:features :js-ffi)
+        'sidechat-controller $ %{} 'CodeEntry
+          :code $ quote $ defn sidechat-controller () (js-cast controller SidechatController)
+          :schema $ quote $ Fn (-> SidechatController) (:features :js-ffi)
       :ns $ %{} 'NsEntry $ :code
         quote $ ns app.data $ :require
           |../src/sidechat-controller.ts :refer $ controller getStr getNum getBool hasVal getObj getList listLen getAt getStrAt strTrim strSlice numFixed numRound clampPct
@@ -1482,7 +1576,7 @@
           :schema $ quote $ Fn app.types/Op (-> Unit) (:features :io :state)
         'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
-            .!subscribe controller $ fn (snap)
+            (sidechat-controller) .subscribe! $ fn (snap)
               fn-type $ Fn JsObject (-> Unit) (:features :io :state)
               reset! *snapshot $ Some snap
               render-app!
@@ -1490,7 +1584,9 @@
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'mount-target $ %{} 'CodeEntry
           :code $ quote $ defn mount-target ()
-            .unwrap $ respo.ffi.browser/query-selector |#root
+            match (respo.ffi.browser/query-selector |#root)
+              (:some el) el
+              (:none) (raise "|Missing #root mount target")
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
         'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! () (clear-cache!) (render-app!) &unit
@@ -1508,7 +1604,7 @@
         quote $ ns app.main $ :require
           respo.core :refer $ render-with! clear-cache!
           app.comp.container :refer $ comp-container
-          |../src/sidechat-controller.ts :refer $ controller
+          app.data :refer $ sidechat-controller
     'app.types $ %{} 'FileEntry
       :defs $ {}
         'Op $ %{} 'CodeEntry
